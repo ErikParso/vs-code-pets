@@ -1,25 +1,16 @@
 // What the cat boxes panel shows of each cat: its name and coat, its trust in hearts, how full
-// it is in fish, whether it is packed in its box, and the button beside the box, if it has one.
+// it is in fish, whether it is packed in its box, and what it is adopted for.
 // Read from the collection, which every VS Code window shares, so every cat
 // shows the same wherever it is roaming.
 import type { Clock } from './clock';
 import { STARVE_AFTER } from './config';
 import { Care, halfHearts } from './care';
-import type { CatRecord } from './collection';
+import { adoptionReward, type CatRecord } from './collection';
 import { clamp } from './math';
 import type { Shine } from './shine';
 
 export { HEARTS } from './care';
 export const FISH = 5; // a full meal is all five
-
-/** What a button beside a cat's box can do. Nothing yet: a kind added here needs its icon (BUTTON_ART, box-art.ts). */
-export type ButtonKind = never;
-
-/** The button beside a cat's box: what it does, and why it cannot be pressed yet (null: it can). */
-export interface BoxButton {
-  kind: ButtonKind;
-  why: string | null;
-}
 
 export interface CatBox {
   id: string;
@@ -29,7 +20,7 @@ export interface CatBox {
   fish: number; // 0..FISH; 0 only when starving
   packed: boolean; // shut in its box: it does not roam (its hunger and trust go on as ever)
   shine?: Shine; // missing: none (shine.ts)
-  button?: BoxButton; // missing: none
+  reward: number | null; // the catcoins for giving it up for adoption; null: not ready for it
 }
 
 /** One box per cat in `cats` (the collection's records, each with its care), in that order. */
@@ -46,6 +37,7 @@ export function catBoxes(cats: readonly CatRecord[], clock: Clock): CatBox[] {
       fish: clamp(Math.ceil(full * FISH - 1e-9), 0, FISH),
       packed: !!cat.care?.packed,
       shine: cat.shine,
+      reward: adoptionReward(cat),
     };
   });
 }

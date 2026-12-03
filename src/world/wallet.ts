@@ -8,6 +8,11 @@ export interface WalletStore {
   save(coins: number): void;
 }
 
+/** "6 catcoins". */
+export function coinsText(coins: number): string {
+  return `${coins} catcoin${coins === 1 ? '' : 's'}`;
+}
+
 export class Wallet {
   constructor(private readonly store: WalletStore) {}
 
@@ -17,5 +22,9 @@ export class Wallet {
     if (saved !== null) return saved;
     this.store.save(FIRST_COINS);
     return FIRST_COINS;
+  }
+
+  add(coins: number): void {
+    this.store.save(this.coins() + coins);
   }
 }

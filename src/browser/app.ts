@@ -41,6 +41,7 @@ export function startPixelCat(): void {
   // Your cats: at first Jexit, Erik and Boris (see collection.ts). Which
   // window each is in is settled by Web Locks (roaming.ts).
   const collection = new Collection(localCatStore);
+  const wallet = new Wallet(localWalletStore);
   const stays = (id: string) => collection.cats().some((c) => c.id === id);
 
   const world = new World({ random: new Random(), clock: systemClock, careStore: collection.care });
@@ -102,12 +103,12 @@ export function startPixelCat(): void {
     renderer = new Renderer(SCALE);
     carePanel = new CarePanel((id, shine) => collection.setShine(id, shine));
     // The cat boxes: every cat in its box, wherever it is roaming. Clicking a box shuts its cat
-    // in (or lets it out).
-    catBoxes = new CatBoxes(collection, systemClock, () => renderer, new Tooltip());
+    // in (or lets it out); the house beside it gives it up for adoption.
+    catBoxes = new CatBoxes(collection, wallet, systemClock, () => renderer, new Tooltip());
     // The collection: a card for every coat, found or still to find.
     cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());
     // The cat distribution system: your catcoins.
-    distribution = new DistributionPanel(new Wallet(localWalletStore), () => renderer);
+    distribution = new DistributionPanel(wallet, () => renderer);
     // The coat sheet (debug mode): every coat in every frame.
     sheet = new CoatSheet(() => renderer);
     // The 🐈‍⬛'s menu: a fish or a ball of yarn to throw from the 🐈‍⬛, a box to open the cat boxes,

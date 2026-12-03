@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.1.119 - 0.1.182
+## 0.1.119 - 0.1.184
 
+- A cat with all 5 hearts can be adopted: click the little house beside its box and confirm its
+  adoption paper. It goes home with new owners, and you get 3 to 12 catcoins, more for a rarer coat.
 - The cat distribution system: a new button in the 🐈‍⬛ menu, a vending machine, opens a window that
   shows your catcoins. You start with 6.
 - Collars, bringing a friend and saying goodbye are gone, to make room for a new way to get cats.

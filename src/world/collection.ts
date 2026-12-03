@@ -2,10 +2,14 @@
 // Each cat is kept as one record: what it is (its def) and its care, together. So a cat that goes
 // takes its care with it, and there is no care without a cat.
 import type { CatDef } from './cat';
-import type { CareStore, SavedCare } from './care';
+import { halfHearts, HEARTS, type CareStore, type SavedCare } from './care';
+import { coatOf, type Rarity } from './coats';
 import type { Shine } from './shine';
 
 export const BOXES = 15; // the most cats you can have
+
+// The catcoins for giving a cat up for adoption, by its coat's rarity.
+const REWARD: Record<Rarity, number> = { common: 3, uncommon: 4, rare: 6, epic: 8, legendary: 12 };
 
 /** The cats a collection starts with. */
 export const FIRST_CATS: readonly CatDef[] = [
@@ -23,6 +27,11 @@ export interface CatRecord extends CatDef {
 export interface CatStore {
   load(): CatRecord[] | null;
   save(cats: CatRecord[]): void;
+}
+
+/** The catcoins for giving `cat` up for adoption; null while it can't be: it needs all its hearts. */
+export function adoptionReward(cat: CatRecord): number | null {
+  return halfHearts(cat.care?.trust ?? 0) === 2 * HEARTS ? REWARD[coatOf(cat.coat).rarity] : null;
 }
 
 export class Collection {
@@ -43,6 +52,19 @@ export class Collection {
   /** Packs `id` in its box if it is out, lets it out if it is packed (world.ts does the rest). */
   togglePacked(id: string): void {
     this.store.save(this.records().map((c) => (c.id === id ? { ...c, care: { ...c.care, packed: !c.care?.packed } } : c)));
+  }
+
+  /**
+   * Gives `id` up for adoption: it leaves for good, its care with it. Returns the catcoins for it; 0 if it
+   * is gone already (from another window, say) or can't be adopted: checked against what is saved.
+   */
+  adopt(id: string): number {
+    const records = this.records();
+    const cat = records.find((c) => c.id === id);
+    const reward = cat && adoptionReward(cat);
+    if (!reward) return 0;
+    this.store.save(records.filter((c) => c !== cat));
+    return reward;
   }
 
   /** Your cats as they are kept, each with its care; the first time, the first cats. */

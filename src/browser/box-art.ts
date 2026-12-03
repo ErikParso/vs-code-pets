@@ -1,9 +1,8 @@
 // The cat boxes panel, drawn in sprite pixels (pixel-art.ts): an open cardboard box per cat, its
 // name on a sticker slapped on by hand, the cat peeking out over the lip (blinking now and then),
 // and under it its trust in hearts and how full it is in fish, and on the shelf beside it a
-// button, if it has one; the boxes on shelves in a room (room-art.ts). And the sign that asks
-// before something is done for good.
-import { FISH, HEARTS, type BoxButton, type ButtonKind, type CatBox } from '../world/boxes';
+// little house once it is ready for adoption; the boxes on shelves in a room (room-art.ts).
+import { FISH, HEARTS, type CatBox } from '../world/boxes';
 import { coatOf } from '../world/coats';
 import { PALETTE, PEEK_W } from '../world/sprites';
 import { paintRows, type Paint } from './pixel-art';
@@ -130,8 +129,7 @@ const STICKER_BOTTOM = BOX_H - 3;
 // One cell (sprite px): the cat's ears at the top, then the box standing on the shelf, then, on a
 // dark strip under the shelf, its hearts and fish (hearts closer together than fish).
 const BOX_X = 3; // the box's left, from the cell's
-const BUTTON = 11; // a cat's button, square, standing on the shelf just right of its box's front
-const BUTTON_X = BOX_X + FRONT_R + 3; // its left, from the cell's
+const HOUSE_X = BOX_X + FRONT_R + 3; // its left, from the cell's
 const CELL_W = BOX_W + 12;
 const BOX_TOP = PEEK_RIM - LIP_Y; // the flap tips, from the top of the cell
 const SHELF_Y = BOX_TOP + BOX_H; // the shelf the boxes stand on: its top row, 4 rows thick
@@ -197,11 +195,16 @@ export function boxAt(x: number, y: number, cols: number): number {
   return col >= 0 && col < cols && row >= 0 ? row * cols + col : -1;
 }
 
-/** Whether (x, y) in the panel (sprite px), in `cols` columns, is on box `i`'s button. */
-export function onButton(x: number, y: number, cols: number, i: number): boolean {
-  const bx = PAD + (i % cols) * (CELL_W + GAP_X) + BUTTON_X;
-  const by = TOP + Math.floor(i / cols) * (CELL_H + GAP_Y) + BOX_TOP + BOX_H - BUTTON;
-  return x >= bx && x < bx + BUTTON && y >= by && y < by + BUTTON;
+/** The middle of box `i`, in `cols` columns, from the top of the panel (sprite px). */
+export function boxMiddle(i: number, cols: number): number {
+  return TOP + Math.floor(i / cols) * (CELL_H + GAP_Y) + BOX_TOP + Math.floor(BOX_H / 2);
+}
+
+/** Whether (x, y) in the panel (sprite px), in `cols` columns, is on box `i`'s house. */
+export function onHouse(x: number, y: number, cols: number, i: number): boolean {
+  const bx = PAD + (i % cols) * (CELL_W + GAP_X) + HOUSE_X;
+  const by = TOP + Math.floor(i / cols) * (CELL_H + GAP_Y) + BOX_TOP + BOX_H - HOUSE.length;
+  return x >= bx && x < bx + HOUSE[0].length && y >= by && y < by + HOUSE.length;
 }
 
 /**
@@ -288,7 +291,7 @@ function paintCell(paint: Paint, box: CatBox | null, x: number, y: number, t: nu
   }
 
   paintSticker(paint, box.name, bx + FRONT_L, bx + FRONT_R, by + STICKER_TOP, by + STICKER_BOTTOM, fine);
-  if (box.button) paintButton(paint, box.button, x + BUTTON_X, by + BOX_H - BUTTON);
+  if (box.reward) paintRows(paint, HOUSE, x + HOUSE_X, by + BOX_H - HOUSE.length, (ch) => HOUSE_COLORS[ch]);
 
   // Under the shelf, on a dark strip a little wider than the box: its trust in hearts (full ones,
   // maybe a half, then empty) over its food in fish (one for each fifth of a meal left, then empty).
@@ -327,73 +330,22 @@ function paintSticker(paint: Paint, catName: string, x1: number, x2: number, y1:
   eachTextPixel(font, name, 2, 2, (fx, fy) => dot(fx, fy, 1, 1, PANEL.ink));
 }
 
-// ---- the buttons beside the boxes ----
-
-// The buttons' icons, 9x9, in PALETTE's colours: one for each kind.
-const BUTTON_ART: Record<ButtonKind, string[]> = {};
-const BUTTON_FRAME = '#16111c';
-const BUTTON_INSIDE = { on: '#2b2235', off: '#1e1a24' };
-const BUTTON_OFF = { ink: '#111111', art: '#4a4250' }; // a disabled icon: its outline, the rest
-
-// A cat's button at (x, y): its icon in colour, or greyed out while it cannot be pressed.
-function paintButton(paint: Paint, button: BoxButton, x: number, y: number): void {
-  paint(x, y, BUTTON, BUTTON, BUTTON_FRAME);
-  paint(x + 1, y + 1, BUTTON - 2, BUTTON - 2, button.why ? BUTTON_INSIDE.off : BUTTON_INSIDE.on);
-  const off = (ch: string) => (ch === 'K' ? BUTTON_OFF.ink : BUTTON_OFF.art);
-  paintRows(paint, BUTTON_ART[button.kind], x + 1, y + 1, (ch) => (button.why ? off(ch) : PALETTE[ch]));
-}
-
-// ---- asking first ----
-
-// Before something is done for good, the panel dims and a sign over it asks, with a Yes and a No.
-// It hangs level with the box it is about (which is in view: it was just clicked).
-const CONFIRM = {
-  dim: 'rgba(0, 0, 0, 0.55)', // over the panel behind the sign
-  edge: '#000000',
-  sign: '#1f1f1f',
-  text: '#f6f0dc',
-  yes: '#8e3a2e',
-  no: '#3a4a5a',
-};
-const CONFIRM_H = 44;
-const MAX_QUESTION = 40; // characters of the question
-const ANSWER_H = 13; // a Yes or No sign's height
-const ANSWER_GAP = 16; // between them
-
-// Where the sign asking `question` about box `i` goes, on a panel `width` x `height` in `cols`
-// columns, and its Yes and No.
-function confirmLayout(question: string, i: number, cols: number, width: number, height: number) {
-  const text = fontText(FONT_5X7, question, MAX_QUESTION);
-  const w = textWidth(FONT_5X7, text) + 16;
-  const boxMiddle = TOP + Math.floor(i / cols) * (CELL_H + GAP_Y) + BOX_TOP + Math.floor(BOX_H / 2);
-  const x = Math.max(0, Math.floor((width - w) / 2));
-  const y = Math.max(0, Math.min(height - CONFIRM_H, boxMiddle - Math.floor(CONFIRM_H / 2)));
-  const answerW = (label: string) => textWidth(FONT_5X7, label) + 10;
-  const ax = x + Math.floor((w - (answerW('YES') + ANSWER_GAP + answerW('NO'))) / 2);
-  const ay = y + 24;
-  return {
-    text, x, y, w,
-    yes: { label: 'YES', x: ax, y: ay, w: answerW('YES') },
-    no: { label: 'NO', x: ax + answerW('YES') + ANSWER_GAP, y: ay, w: answerW('NO') },
-  };
-}
-
-/** Dims the panel (`width` x `height`, `cols` columns) and asks `question` about box `i`. */
-export function paintConfirm(paint: Paint, question: string, i: number, cols: number, width: number, height: number): void {
-  const c = confirmLayout(question, i, cols, width, height);
-  paint(0, 0, width, height, CONFIRM.dim);
-  paint(c.x, c.y, c.w, CONFIRM_H, CONFIRM.edge);
-  paint(c.x + 1, c.y + 1, c.w - 2, CONFIRM_H - 2, CONFIRM.sign);
-  eachTextPixel(FONT_5X7, c.text, c.x + 8, c.y + 8, (px, py) => paint(px, py, 1, 1, CONFIRM.text));
-  for (const [a, color] of [[c.yes, CONFIRM.yes], [c.no, CONFIRM.no]] as const) {
-    paint(a.x, a.y, a.w, ANSWER_H, CONFIRM.edge);
-    paint(a.x + 1, a.y + 1, a.w - 2, ANSWER_H - 2, color);
-    eachTextPixel(FONT_5X7, a.label, a.x + 5, a.y + 3, (px, py) => paint(px, py, 1, 1, CONFIRM.text));
-  }
-}
-
-/** Whether (x, y) is on the Yes of the sign that paintConfirm paints with the same arguments. */
-export function onConfirmYes(x: number, y: number, question: string, i: number, cols: number, width: number, height: number): boolean {
-  const { yes } = confirmLayout(question, i, cols, width, height);
-  return x >= yes.x && x < yes.x + yes.w && y >= yes.y && y < yes.y + ANSWER_H;
-}
+// Standing on the shelf just right of a box whose cat is ready for adoption: a little house (k outline,
+// r roof, w walls, d the dark inside) with a cat looking out, the same one for every cat.
+const HOUSE_COLORS: Record<string, string> = { ...PALETTE, k: '#2b1d14', r: '#c8503c', w: '#f6e2c0', d: '#4a2e20' };
+// prettier-ignore
+const HOUSE = [
+  '......k......',
+  '.....krk.....',
+  '....krrrk....',
+  '...krrrrrk...',
+  '..krrrrrrrk..',
+  '.krrrrrrrrrk.',
+  'kkkkkkkkkkkkk',
+  '.kwdddddddwk.',
+  '.kwdOdddOdwk.',
+  '.kwdOOOOOdwk.',
+  '.kwdOKOKOdwk.',
+  '.kwdOOPOOdwk.',
+  '.kkkkkkkkkkk.',
+];

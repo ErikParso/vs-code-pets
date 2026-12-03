@@ -100,6 +100,7 @@ function boxImages(art, coat) {
     halfHearts: 4,
     fish: 3,
     packed: false,
+    reward: 3, // ready for adoption: its house shows too
   };
   const keys = new Map(); // look key -> the first t it is seen at
   for (let i = 0; i * BLINK_STEP < BLINK_SPAN; i++) {

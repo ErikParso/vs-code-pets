@@ -1,5 +1,6 @@
 // The cat distribution system, drawn in sprite pixels (pixel-art.ts): how many catcoins you have,
 // beside a catcoin, on the brick wall of the room the boxes are kept in (room-art.ts).
+import { coinsText } from '../world/wallet';
 import { paintRows, type Paint } from './pixel-art';
 import { eachTextPixel, FONT_5X7, textWidth } from './pixel-font';
 import { paintFrame, paintSigns, paintWall, ROOM_PAD, ROOM_TOP } from './room-art';
@@ -36,11 +37,6 @@ const COIN_GAP = 6; // between the coin and the text
 /** The panel's size in sprite pixels. */
 export const DISTRIBUTION_W = ROOM_PAD * 2 + textWidth(FONT_5X7, TITLE) + 24; // the title, and room for the X
 export const DISTRIBUTION_H = ROOM_TOP + PLATE_H + ROOM_PAD + 4;
-
-/** "6 catcoins". */
-export function coinsText(coins: number): string {
-  return `${coins} catcoin${coins === 1 ? '' : 's'}`;
-}
 
 /** Paints the panel, with `coins` in your wallet. */
 export function paintDistribution(paint: Paint, coins: number): void {

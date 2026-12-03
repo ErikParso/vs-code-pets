@@ -78,11 +78,10 @@ sheet (debug mode), then record the coat snapshots.
   most `BOXES` (15). It starts as `FIRST_CATS`. Each cat is one record: a unique `id`, a
   name, a coat, its energy and its `care` (hunger, trust, play, packed; the World reads
   and saves it through `Collection.care`, by id, and never into a cat that is gone).
-- **Buttons beside the boxes:** a box can have a button (`button` in `boxes.ts`), greyed out with the
-  reason in a tooltip while it can't be pressed. There are none now. To add one: a `ButtonKind`
-  (`boxes.ts`), its icon in `BUTTON_ART` (`box-art.ts`), and what it does in `CatBoxes.press`. What
-  can't be undone is asked first, with `CatBoxes.ask`: a sign over the dimmed panel, and only its Yes
-  does it.
+- **Adoption:** a cat with all 5 hearts has a little house beside its box (`HOUSE` in
+  `box-art.ts`). Clicking it puts up an adoption paper (`adoption-art.ts`); its Confirm takes the cat
+  out of the collection for good (`Collection.adopt`) and adds its reward to the wallet, by its coat's
+  rarity: common 3, uncommon 4, rare 6, epic 8, legendary 12 (`REWARD`).
 - **The wallet** (`wallet.ts`, kept in `localStorage` as `pixelCat.coins`): your catcoins, 6 at first
   (`FIRST_COINS`). The cat distribution system (`distribution-panel.ts`, drawn by `distribution-art.ts`),
   the vending machine in the 🐈‍⬛'s menu, shows them. What they will be for: `catcoin-economy.md`.

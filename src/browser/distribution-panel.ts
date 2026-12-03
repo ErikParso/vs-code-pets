@@ -1,7 +1,7 @@
 // The cat distribution system: a window in the middle of VS Code's that shows how many catcoins you
 // have. The vending machine in the 🐈‍⬛'s menu opens it; its X, Esc or a click outside closes it.
-import type { Wallet } from '../world/wallet';
-import { coinsText, DISTRIBUTION_H, DISTRIBUTION_W, paintDistribution } from './distribution-art';
+import { coinsText, type Wallet } from '../world/wallet';
+import { DISTRIBUTION_H, DISTRIBUTION_W, paintDistribution } from './distribution-art';
 import { centredPopup, paintCanvas, spritePoint } from './popup';
 import { closeAt } from './room-art';
 
