@@ -159,8 +159,9 @@ Every run fails if a cat breaks a rule of its world: it walks further than
 its hunger or trust changes without a meal or is not kept while VS Code is closed, or the
 script throws.
 
-**`npm test`: the vending machine's rules (`test/sim/machine.js`), the smoke test, the exact check, then the
-coat snapshots (about 10 s).** The exact check: two short working days (9-13),
+**`npm test`: the catcoin economy, the smoke test, the exact check, then the coat snapshots (about 30 s).**
+`test/economy/rules.js` tests the economy's rules, `test/economy/windows.js` clicks its windows in the fake
+VS Code window; a test named "bug: ..." keeps a bug once found from coming back. The exact check: two short working days (9-13),
 two seeds. Every action a cat starts, every meal and every fish is a line in an event log,
 compared line by line with the reference in `test/sim/traces/`. A change meant to leave
 behaviour alone (a refactor) must keep it identical; otherwise it shows the first line that

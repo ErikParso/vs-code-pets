@@ -136,6 +136,7 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
   // And the 📦 next to it, for the cat boxes.
 
   const clickListeners = [];
+  const keyListeners = [];
   const click = (event) => {
     for (const fn of clickListeners) {
       try {
@@ -155,8 +156,11 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
       if (sel.startsWith('.part.statusbar .statusbar-item[aria-label^=')) return fishItem;
       return null;
     },
-    addEventListener: (type, fn) => type === 'click' && clickListeners.push(fn),
+    addEventListener: (type, fn) => ({ click: clickListeners, keydown: keyListeners })[type]?.push(fn),
   };
+
+  // The cat script's popup `name` ('boxes', 'distribution', ...).
+  const popup = (name) => document.body.children.find((c) => c.className === `pixel-cat-${name}`);
 
   const localStorage = {
     getItem: (k) => (storage.has(k) ? storage.get(k) : null),
@@ -208,10 +212,18 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
       const canvas = panel && panel.children[0];
       if (canvas) canvas.dispatch('click', { offsetX: parseFloat(canvas.style.width) - 20, offsetY: 20, target: canvas });
     },
-    /** Clicks the cat boxes panel at (x, y), CSS px from its top left. */
-    clickBoxesPanel(x, y) {
-      const panel = document.body.children.find((c) => c.className === 'pixel-cat-boxes');
-      if (panel) panel.children[0].dispatch('click', { offsetX: x, offsetY: y, target: panel.children[0] });
+    /** A mouse event on popup `name` at (x, y), CSS px from its top left; `detail`: which click in quick succession it is. */
+    mouse(name, type, x, y, detail = 1) {
+      const canvas = popup(name).children[0];
+      canvas.dispatch(type, { offsetX: x, offsetY: y, clientX: x, clientY: y, detail, target: canvas });
+    },
+    pressEscape() {
+      for (const fn of keyListeners) fn({ key: 'Escape' });
+    },
+    /** The tooltip showing, or null. */
+    tooltip() {
+      const tip = document.body.children.find((c) => c.getAttribute('role') === 'tooltip' && c.style.display === 'block');
+      return tip ? tip.textContent : null;
     },
     /** One display frame: timers first, then the animation frame, as a browser does. */
     async step() {
@@ -245,30 +257,13 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
       const canvas = menu.children[['fish', 'yarn', 'box', 'cards', 'distribution'].indexOf(button)];
       canvas.dispatch('click', { target: canvas });
     },
-    /** The cat boxes panel's description of the cats (its canvas's aria-label), or null if it never drew. */
-    boxesLabel() {
-      const panel = document.body.children.find((c) => c.className === 'pixel-cat-boxes');
-      return panel ? panel.children[0].getAttribute('aria-label') : null;
-    },
-    /** Clicks the cat distribution system at (x, y), CSS px from its top left. */
-    clickDistribution(x, y) {
-      const panel = document.body.children.find((c) => c.className === 'pixel-cat-distribution');
-      if (panel) panel.children[0].dispatch('click', { offsetX: x, offsetY: y, target: panel.children[0] });
-    },
-    /** The cat distribution system's description (its canvas's aria-label), or null if it never drew. */
-    distributionLabel() {
-      const panel = document.body.children.find((c) => c.className === 'pixel-cat-distribution');
-      return panel ? panel.children[0].getAttribute('aria-label') : null;
-    },
+    /** What popup `name` shows, in words (its canvas's aria-label); null if it never drew. */
+    label: (name) => popup(name)?.children[0].getAttribute('aria-label') ?? null,
+    isOpen: (name) => popup(name)?.style.display === 'block',
     /** Whether the 🐈‍⬛'s menu is showing. */
     menuOpen() {
       const menu = document.body.children.find((c) => c.className === 'pixel-cat-menu');
       return !!menu && menu.style.display === 'flex';
-    },
-    /** Whether the cat boxes panel is showing. */
-    boxesOpen() {
-      const panel = document.body.children.find((c) => c.className === 'pixel-cat-boxes');
-      return !!panel && panel.style.display === 'block';
     },
   };
 }

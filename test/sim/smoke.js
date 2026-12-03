@@ -44,7 +44,6 @@ async function main() {
   const unpackAt = boxesAt + Math.floor(fishEvery * 0.7); // before the 🐈‍⬛ closes the panel again
   const distributionAt = Math.floor(frames / 8); // the cat distribution system, opened from the menu too
   const FIRST_BOX = { x: 50, y: 76 }; // the middle of the first box's front, CSS px on the panel (scale 2)
-  const BUY = { x: 228, y: 226 }; // the vending machine's button, CSS px on its panel (scale 2)
   const first = cats[0].name;
   const packAt = boxesAt + 20;
   const settle = Math.ceil(1500 / FRAME_MS); // a poll (700 ms) and then some, for a click to show
@@ -61,16 +60,16 @@ async function main() {
     if (f === distributionAt) browser.choose('distribution');
     await browser.step();
     if (f === boxesAt + 10) {
-      boxesShown = browser.boxesOpen();
-      boxesLabel = browser.boxesLabel();
+      boxesShown = browser.isOpen('boxes');
+      boxesLabel = browser.label('boxes');
     }
-    if (f === packAt) browser.clickBoxesPanel(FIRST_BOX.x, FIRST_BOX.y);
-    if (f === packAt + 10) packedLabel = browser.boxesLabel();
+    if (f === packAt) browser.mouse('boxes', 'click', FIRST_BOX.x, FIRST_BOX.y);
+    if (f === packAt + 10) packedLabel = browser.label('boxes');
     if (f > packAt + settle && f <= unpackAt + 10) mostWhilePacked = Math.max(mostWhilePacked, browser.drawn.catsInFrame);
-    if (f === unpackAt + 10) browser.clickBoxesPanel(FIRST_BOX.x, FIRST_BOX.y);
+    if (f === unpackAt + 10) browser.mouse('boxes', 'click', FIRST_BOX.x, FIRST_BOX.y);
     if (f === unpackAt + 20) {
       browser.clickBoxesClose();
-      closedByX = !browser.boxesOpen();
+      closedByX = !browser.isOpen('boxes');
     }
     if (f > unpackAt + 10 + settle) mostAfter = Math.max(mostAfter, browser.drawn.catsInFrame);
     if (f % fishEvery === 0) {
@@ -79,17 +78,6 @@ async function main() {
     }
     if (f > frames / 2 && f % fishEvery === Math.floor(fishEvery / 2)) for (const keys of DEBUG_CLICKS) browser.clickFish(keys);
   }
-
-  // A cat bought from the vending machine is paid for and joins the others; a double click buys just one.
-  const firstLabel = browser.distributionLabel();
-  const coinsBefore = storage.get('pixelCat.coins');
-  const collection = () => JSON.parse(storage.get('pixelCat.cats') || '[]');
-  const catsBefore = collection().length;
-  browser.choose('distribution');
-  await browser.step();
-  browser.clickDistribution(BUY.x, BUY.y);
-  browser.clickDistribution(BUY.x, BUY.y);
-  for (let f = 0; f < settle; f++) await browser.step();
 
   // Each cat's care, as saved in its record in the collection.
   const saved = Object.fromEntries(JSON.parse(storage.get('pixelCat.cats') || '[]').map((r) => [r.id, r.care]));
@@ -100,13 +88,10 @@ async function main() {
   if (menuClosedOnFish) problems.push("The 🐈‍⬛'s menu closed when its fish was clicked.");
   if (!boxesShown) problems.push("The box in the 🐈‍⬛'s menu did not open the cat boxes.");
   for (const c of cats) if (!(boxesLabel || '').includes(`${c.name}:`)) problems.push(`${c.name} was not in the cat boxes (${boxesLabel}).`);
-  if (!(firstLabel || '').includes('6 catcoins')) problems.push(`The cat distribution system did not show the first 6 catcoins (${firstLabel}).`);
-  if (coinsBefore !== '6') problems.push('The wallet was not saved.');
-  if (storage.get('pixelCat.coins') !== '3') problems.push(`Buying a cat left ${storage.get('pixelCat.coins')} of 6 catcoins, not 3.`);
-  if (collection().length !== catsBefore + 1) problems.push('The cat bought did not join the others.');
-  if (browser.drawn.catsInFrame !== catsBefore + 1) problems.push('The cat bought did not come out.');
+  if (!(browser.label('distribution') || '').includes('6 catcoins')) problems.push(`The cat distribution system did not show the first 6 catcoins (${browser.label('distribution')}).`);
+  if (storage.get('pixelCat.coins') !== '6') problems.push('The wallet was not saved.');
   if (!closedByX) problems.push("The cat boxes' X did not close them.");
-  if (browser.boxesOpen()) problems.push('A click elsewhere did not close the cat boxes.');
+  if (browser.isOpen('boxes')) problems.push('A click elsewhere did not close the cat boxes.');
   if (!(packedLabel || '').includes(`${first} (packed):`)) problems.push(`Clicking ${first}'s box did not pack it (${packedLabel}).`);
   if (mostWhilePacked !== cats.length - 1) problems.push(`While ${first} was packed, up to ${mostWhilePacked} cats were out (not ${cats.length - 1}).`);
   if (mostAfter !== cats.length) problems.push(`After ${first} was let out, up to ${mostAfter} cats were out (not ${cats.length}).`);
