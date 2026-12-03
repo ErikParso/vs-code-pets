@@ -1,13 +1,13 @@
 # Catcoin economy
 
-The planned way to get new cats (it replaces cats bringing friends, which are gone). Cats and accessories come from separate vending machines.
+How you get new cats: raise one, give it up for adoption for catcoins, and buy another from the vending machine.
 
 ## Core loop
 
 ```text
 Raise a cat to level 5
 → sell the cat for catcoins, based on rarity
-→ spend 3 catcoins at the Cat or Accessory Machine
+→ spend 3 catcoins at the Cat Machine
 ```
 
 - A cat may be sold only at level 5.
@@ -28,9 +28,7 @@ Raise a cat to level 5
 
 A common cat always funds one machine pull. A rarer cat funds more pulls.
 
-## Vending machines
-
-### Cat Machine
+## Cat Machine
 
 The Cat Machine is a six-slot vending machine. A stocked slot sells one random cat for **3 catcoins**.
 
@@ -39,26 +37,12 @@ The Cat Machine is a six-slot vending machine. A stocked slot sells one random c
 - It holds at most **six** stocked cats; refilling pauses while full.
 - Buying a cat empties one slot.
 - At 15 owned cats, purchases are blocked until a box is free, but stocked slots keep their cats.
-- Not built yet, needed once accessories also cost catcoins: at zero owned cats, the next stocked cat is free. Until then giving up the last cat always pays for the next one.
+- Giving up your last cat always pays for the next one, so you can't get stuck without any.
 
 This caps the long-term supply at one new cat stocked per day, while letting an absent player return to accumulated stock.
 
-### Accessory Machine
-
-- Always available.
-- Costs **3 catcoins**.
-- Gives one random accessory.
-
-## Accessories
-
-- The machine can roll cosmetic accessories and accessories with a bonus effect.
-- An accessory enters inventory until applied to a cat.
-- Applying an accessory is permanent and consumes it; it cannot be retrieved.
-- An accessorized cat takes its accessory with it when sold, providing a natural inventory sink.
-- Start with one accessory slot per cat; any bonus-stacking rules must be explicit before implementation.
-
 ## Early pacing estimate
 
-The Cat Machine refills at most one slot a day, capping new-cat availability at **1 cat/day** (7/week), regardless of roster size. More active cats still produce more sale coins and therefore more accessory purchases or saved catcoins.
+The Cat Machine refills at most one slot a day, capping new-cat availability at **1 cat/day** (7/week), regardless of roster size. More active cats still earn more catcoins than the machine has cats to spend them on, so catcoins pile up; nothing else costs any yet.
 
 These are initial estimates only. Tune the trust pace, rarity payouts, initial stock, and daily refill against a simulation.

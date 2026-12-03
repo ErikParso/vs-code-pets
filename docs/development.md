@@ -90,7 +90,7 @@ sheet (debug mode), then record the coat snapshots.
   the next one or the window closes.
 - **The wallet** (`wallet.ts`, kept in `localStorage` as `pixelCat.coins`): your catcoins, 6 at first
   (`FIRST_COINS`). The cat distribution system (`distribution-panel.ts`, drawn by `distribution-art.ts`),
-  the vending machine in the 🐈‍⬛'s menu, shows them. The plan for them: `catcoin-economy.md`.
+  the vending machine in the 🐈‍⬛'s menu, shows them. How they are earned and spent: `catcoin-economy.md`.
 - **Coats** (`coats.ts`): 28, each a sprite in its own colours (see Sprites and coats). Every coat
   must look unlike every other, locked or not. A coat taken out: a cat
   saved in it wears the first coat (`coatOf`), its card leaves the collection, and its id stays
