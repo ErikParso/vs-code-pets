@@ -1,11 +1,11 @@
 // The cat boxes panel, drawn in sprite pixels (pixel-art.ts): an open cardboard box per cat, its
 // name on a sticker slapped on by hand, the cat peeking out over the lip (blinking now and then),
-// and under it its trust in hearts and how full it is in fish, and on the shelf beside it a
+// and set in the shelf under it its trust in hearts and how full it is in fish, and beside it a
 // little house once it is ready for adoption; the boxes on shelves in a room (room-art.ts).
 import { FISH, HEARTS, type CatBox } from '../world/boxes';
 import { coatOf } from '../world/coats';
 import { PALETTE, PEEK_W } from '../world/sprites';
-import { paintRows, type Paint } from './pixel-art';
+import { paintRows, shade, type Paint } from './pixel-art';
 import type { Shine } from '../world/shine';
 import { paintShine, shimmerFrame } from './shine';
 import { eachTextPixel, FONT_5X7, fontText, textWidth } from './pixel-font';
@@ -19,8 +19,12 @@ export const PANEL = {
   eyes: '#f2d14b', // a packed cat's, glinting through the slot
   sticker: '#f6f0dc',
   ink: '#2b1d14',
-  strip: '#3a221c', // under each cat's hearts and fish
-  empty: '#6a4a40', // a heart or fish not (yet) there
+  strip: ['#150d10', '#22161a', '#2c1d20'], // behind each cat's hearts and fish, from the top down
+  stripShade: '#2a160d', // the strip's edges in the shelf: in the shade...
+  stripLight: '#94623c', // ... and catching the light
+  empty: '#4a3338', // a heart or fish not (yet) there
+  dim: 'rgba(20, 10, 25, 0.25)', // over the wall, so the boxes stand out
+  shadow: 'rgba(15, 6, 12, 0.4)', // a box's, on the wall and the shelf
 };
 
 // The open cardboard box, pixel for pixel (and colour for colour) after the reference Erik
@@ -127,12 +131,12 @@ const STICKER_TOP = SLOT_Y + 3; // the sticker goes between here and the front's
 const STICKER_BOTTOM = BOX_H - 3;
 
 // One cell (sprite px): the cat's ears at the top, then the box standing on the shelf, then, on a
-// dark strip under the shelf, its hearts and fish (hearts closer together than fish).
+// dark strip set in the shelf's front, its hearts and fish (hearts closer together than fish).
 const BOX_X = 3; // the box's left, from the cell's
 const HOUSE_X = BOX_X + FRONT_R + 3; // its left, from the cell's
 const CELL_W = BOX_W + 12;
 const BOX_TOP = PEEK_RIM - LIP_Y; // the flap tips, from the top of the cell
-const SHELF_Y = BOX_TOP + BOX_H; // the shelf the boxes stand on: its top row, 4 rows thick
+const SHELF_Y = BOX_TOP + BOX_H; // the shelf the boxes stand on: its front's top row
 const STRIP_Y = SHELF_Y + 5; // the hearts and fish's strip
 const HEART_PITCH = HEART[0].length + 1; // from heart to heart
 const FISH_PITCH = FISH_ICON[0].length + 1; // ... and fish to fish
@@ -218,11 +222,9 @@ export function paintPanel(paint: Paint, boxes: readonly CatBox[], spare: number
   const count = boxes.length + spare;
   const { width, height } = panelSize(count, cols);
   paintWall(paint, width, height);
+  paint(0, 0, width, height, PANEL.dim);
   paintSigns(paint, TITLE, width);
-  // A shelf under each row of boxes, a bracket under every other box.
-  const brackets: number[] = [];
-  for (let c = 0; c <= cols; c += 2) brackets.push(Math.min(PAD + c * (CELL_W + GAP_X) + 2, width - 10));
-  for (let r = 0; r < Math.ceil(count / cols); r++) paintShelf(paint, TOP + r * (CELL_H + GAP_Y) + SHELF_Y, width, brackets);
+  for (let r = 0; r < Math.ceil(count / cols); r++) paintShelf(paint, TOP + r * (CELL_H + GAP_Y) + SHELF_Y, width, CELL_H - SHELF_Y);
   for (let i = 0; i < count; i++) {
     const x = PAD + (i % cols) * (CELL_W + GAP_X);
     const y = TOP + Math.floor(i / cols) * (CELL_H + GAP_Y);
@@ -275,6 +277,11 @@ function paintCell(paint: Paint, box: CatBox | null, x: number, y: number, t: nu
   const bx = x + BOX_X; // the box's left (the left flap's tip)
   const by = y + BOX_TOP; // the box's top (the flap tips)
 
+  // Its shadow: on the wall, and slanting back over the shelf.
+  const right = bx + FRONT_R + 2;
+  paint(right, by + 11, 4, BOX_H - 19, PANEL.shadow);
+  for (let i = 0; i < 8; i++) paint(right, by + BOX_H - 1 - i, 8 - Math.floor(i / 2), 1, PANEL.shadow);
+
   const peekX = bx + Math.floor((BOX_W - PEEK_W) / 2);
   if (!box || box.packed) {
     // Closed, standing where an open box would: same bottom, centred.
@@ -293,11 +300,13 @@ function paintCell(paint: Paint, box: CatBox | null, x: number, y: number, t: nu
   paintSticker(paint, box.name, bx + FRONT_L, bx + FRONT_R, by + STICKER_TOP, by + STICKER_BOTTOM, fine);
   if (box.reward) paintRows(paint, HOUSE, x + HOUSE_X, by + BOX_H - HOUSE.length, (ch) => HOUSE_COLORS[ch]);
 
-  // Under the shelf, on a dark strip a little wider than the box: its trust in hearts (full ones,
+  // In the shelf's front, on a dark strip a little wider than the box: its trust in hearts (full ones,
   // maybe a half, then empty) over its food in fish (one for each fifth of a meal left, then empty).
   const left = bx + Math.floor((BOX_W - STRIP_W) / 2);
   const top = y + STRIP_Y;
-  paint(left, top, STRIP_W, STRIP_H, PANEL.strip);
+  paint(left - 1, top - 1, STRIP_W + 2, STRIP_H + 2, PANEL.stripShade);
+  paint(left - 1, top + STRIP_H, STRIP_W + 2, 1, PANEL.stripLight);
+  shade(paint, left, top, STRIP_W, STRIP_H, PANEL.strip);
   const heartsX = left + Math.floor((STRIP_W - (HEARTS * HEART_PITCH - 1)) / 2);
   for (let i = 0; i < HEARTS; i++) {
     const filled = box.halfHearts - 2 * i; // >= 2 full, 1 half, <= 0 empty

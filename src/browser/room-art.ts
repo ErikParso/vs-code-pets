@@ -1,7 +1,7 @@
 // The room the cat boxes and the collection are kept in: a brick wall, signs hanging from wires
-// (the title top left, and an X to close it top right), thin shelves on iron brackets, and a
+// (the title top left, and an X to close it top right), thick wooden shelves, and a
 // near-black frame round it all.
-import type { Paint } from './pixel-art';
+import { shade, type Paint } from './pixel-art';
 import { eachTextPixel, FONT_5X7, textWidth } from './pixel-font';
 
 const ROOM = {
@@ -11,10 +11,12 @@ const ROOM = {
   sign: '#1f1f1f',
   signEdge: '#000000',
   signText: '#f6f0dc',
-  shelfTop: '#7a5238',
-  shelf: '#4a2f20',
-  shelfEdge: '#2a1a12',
-  iron: '#4d5258',
+  shelfTop: ['#4a2c1b', '#70462a', '#94623c', '#a87448'], // from the wall to its front edge
+  shelfEdge: '#c08a58',
+  shelf: ['#8f5d38', '#7a4c2d', '#643c24', '#4d2d1c'], // its front, from the top down
+  shelfBottom: '#2f1a10',
+  grain: 'rgba(40, 18, 8, 0.3)',
+  shadow: 'rgba(10, 4, 14, 0.3)',
   frame: '#111111',
   frameLight: '#454545',
 };
@@ -61,15 +63,18 @@ export function closeAt(x: number, y: number, width: number): boolean {
   return x >= cx - 3 && x < cx + textWidth(FONT_5X7, CLOSE) + 3 && y < ROOM_PAD + FONT_5X7.h + 3;
 }
 
-/** A thin shelf across the room at `y` (its top), on iron brackets at `brackets` (their left edges). */
-export function paintShelf(paint: Paint, y: number, width: number, brackets: readonly number[]): void {
-  paint(3, y, width - 6, 1, ROOM.shelfTop);
-  paint(3, y + 1, width - 6, 2, ROOM.shelf);
-  paint(3, y + 3, width - 6, 1, ROOM.shelfEdge);
-  for (const bx of brackets) {
-    paint(bx, y + 4, 2, 4, ROOM.iron);
-    paint(bx, y + 4, 6, 1, ROOM.iron);
-  }
+const SHELF_DEPTH = 8; // how much of a shelf's top shows
+
+/** A thick shelf across the room, its front `height` tall from `y` down; its top shows above that, and its shadow falls on the wall under it. */
+export function paintShelf(paint: Paint, y: number, width: number, height: number): void {
+  const w = width - 6;
+  paint(3, y - SHELF_DEPTH - 2, w, 2, ROOM.shadow);
+  shade(paint, 3, y - SHELF_DEPTH, w, SHELF_DEPTH, ROOM.shelfTop);
+  paint(3, y, w, 1, ROOM.shelfEdge);
+  shade(paint, 3, y + 1, w, height - 2, ROOM.shelf);
+  for (let i = 0; i < w / 9; i++) paint(5 + ((i * 37 + y) % (w - 28)), y + 3 + ((i * 5 + y) % (height - 6)), 8 + ((i * 7) % 16), 1, ROOM.grain);
+  paint(3, y + height - 1, w, 1, ROOM.shelfBottom);
+  for (let i = 1; i <= 4; i++) paint(3, y + height, w, i * 2, ROOM.shadow);
 }
 
 /** The frame round the room: near black, its top and left edges catching a little light. */

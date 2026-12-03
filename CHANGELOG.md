@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.1.119 - 0.1.191
+## 0.1.119 - 0.1.192
 
+- The cat boxes stand on thick wooden shelves, with shadows, and each cat's hearts and fish set in the front.
 - Buy a cat from the vending machine in the cat distribution system, for 3 catcoins: one of its slots
   lights up and shows who it is. Every morning at 6:00 a new cat comes to an empty slot.
 - A cat with all 5 hearts can be adopted: click the little house beside its box and confirm its
