@@ -29,6 +29,8 @@ export { Random } from './random';
 export { layoutFromRects, PARTS } from './layout';
 export { storageCatStore } from '../browser/cat-store';
 export { Collection, FIRST_CATS } from './collection';
+export { Machine } from './machine';
+export { Wallet } from './wallet';
 export * as config from './config';
 `;
 

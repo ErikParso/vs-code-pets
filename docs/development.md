@@ -159,7 +159,8 @@ Every run fails if a cat breaks a rule of its world: it walks further than
 its hunger or trust changes without a meal or is not kept while VS Code is closed, or the
 script throws.
 
-**`npm test`: the smoke test, the exact check, then the coat snapshots (about 10 s).** Two short working days (9-13),
+**`npm test`: the vending machine's rules (`test/sim/machine.js`), the smoke test, the exact check, then the
+coat snapshots (about 10 s).** The exact check: two short working days (9-13),
 two seeds. Every action a cat starts, every meal and every fish is a line in an event log,
 compared line by line with the reference in `test/sim/traces/`. A change meant to leave
 behaviour alone (a refactor) must keep it identical; otherwise it shows the first line that

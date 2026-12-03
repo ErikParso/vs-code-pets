@@ -11,11 +11,17 @@ import { centredPopup, paintCanvas, spritePoint } from './popup';
 import { shimmerFrame } from './shine';
 import type { Tooltip } from './tooltip';
 
+const REREAD_MS = 1000; // how often it looks again at the machine and the wallet while open
+
 export class DistributionPanel {
   readonly popup = centredPopup('pixel-cat-distribution');
   private readonly canvas = document.createElement('canvas');
   private bought: { slot: number; cat: CatDef } | null = null; // the last one, since it was opened
+  private look: MachineLook | null = null;
+  private why: string | null = null; // why no cat can be bought
+  private readAt = -Infinity;
   private drawn = '';
+  private mouse: MouseEvent | null = null; // over the panel
 
   /** `pixels`: from the Renderer. */
   constructor(
@@ -27,33 +33,54 @@ export class DistributionPanel {
     this.canvas.setAttribute('role', 'img');
     this.popup.el.appendChild(this.canvas);
     this.canvas.addEventListener('click', (e) => {
-      const { x, y } = spritePoint(e, this.pixels());
-      const hit = distributionHit(x, y);
+      if (e.detail > 1) return; // a double click buys one cat
+      const hit = this.hit(e);
       if (hit === 'close') this.popup.close();
-      else if (hit === 'buy') this.bought = this.machine.buy() ?? this.bought;
+      if (hit === 'buy') this.bought = this.machine.buy() ?? this.bought;
+      this.readAt = -Infinity; // show it at once
     });
     this.canvas.addEventListener('mousemove', (e) => {
-      const { x, y } = spritePoint(e, this.pixels());
-      const why = distributionHit(x, y) === 'buy' ? this.machine.whyNot() : null;
-      if (why) this.tooltip.show(why, e.clientX, e.clientY);
-      else this.tooltip.hide();
+      this.mouse = e;
+      this.updateTooltip();
     });
-    this.canvas.addEventListener('mouseleave', () => this.tooltip.hide());
+    this.canvas.addEventListener('mouseleave', () => {
+      this.mouse = null;
+      this.updateTooltip();
+    });
   }
 
   show(): void {
     this.popup.show();
     this.bought = null;
+    this.readAt = -Infinity;
     this.drawn = '';
+  }
+
+  private hit(e: MouseEvent): ReturnType<typeof distributionHit> {
+    const { x, y } = spritePoint(e, this.pixels());
+    return distributionHit(x, y);
+  }
+
+  // Over the button while no cat can be bought: why.
+  private updateTooltip(): void {
+    const m = this.popup.isOpen ? this.mouse : null;
+    if (m && this.why && this.hit(m) === 'buy') this.tooltip.show(this.why, m.clientX, m.clientY);
+    else this.tooltip.hide();
   }
 
   /** Redraws it if it is open and anything shown has changed. Called every animation frame. */
   frame(now: number): void {
-    if (!this.popup.isOpen) return;
-    const { px, dpr } = this.pixels();
+    if (!this.popup.isOpen) return this.updateTooltip();
     const { bought } = this;
+    if (!this.look || now - this.readAt >= REREAD_MS) {
+      this.why = this.machine.whyNot();
+      this.look = { coins: this.wallet.coins(), slots: this.machine.slots(), bought, canBuy: !this.why };
+      this.readAt = now;
+      this.updateTooltip();
+    }
+    const { look } = this;
+    const { px, dpr } = this.pixels();
     const t = now / 1000;
-    const look: MachineLook = { coins: this.wallet.coins(), slots: this.machine.slots(), bought, canBuy: !this.machine.whyNot() };
     const key = `${px}|${dpr}|${JSON.stringify(look)}|${bought?.cat.shine ? shimmerFrame(t) : ''}`;
     if (key === this.drawn) return;
     this.drawn = key;

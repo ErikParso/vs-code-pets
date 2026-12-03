@@ -1,8 +1,6 @@
-// The collection of cats (collection.ts), each cat one record with its care, and the coats ever
-// seen, each with the rarest shine seen in it (seen.ts), the wallet (wallet.ts) and the vending machine (machine.ts), each kept as
-// JSON under its own key of a
-// key-value storage. In VS Code that is its
-// localStorage: shared by all its windows and kept between sessions.
+// What is kept between sessions: the cats (collection.ts), the coats ever seen (seen.ts), the wallet
+// (wallet.ts) and the vending machine (machine.ts), each as JSON under its own key of VS Code's
+// localStorage, which all its windows share.
 import type { CatRecord, CatStore } from '../world/collection';
 import type { SeenCoat, SeenStore } from '../world/seen';
 import type { MachineStore, SavedMachine } from '../world/machine';
@@ -33,7 +31,10 @@ function jsonKey<T>(storage: () => KeyValueStorage, key: string, empty: T): { lo
     },
     save(value: T) {
       try {
-        storage().setItem(key, JSON.stringify(value));
+        // Only a change is written: every window saves the cats all the time, and one whose copy is a moment
+        // behind would undo what another window just did (a cat bought there would be gone).
+        const text = JSON.stringify(value);
+        if (text !== storage().getItem(key)) storage().setItem(key, text);
       } catch (e) {
         // No storage: it just starts afresh next time.
       }
@@ -46,32 +47,20 @@ export function storageCatStore(storage: () => KeyValueStorage): CatStore {
   return jsonKey<CatRecord[] | null>(storage, CATS_KEY, null);
 }
 
-/** A SeenStore on top of `storage()`. Anything there that is not a coat seen is dropped (the plain coat ids saved before shines came in too). */
-export function storageSeenStore(storage: () => KeyValueStorage): SeenStore {
-  const store = jsonKey<unknown>(storage, SEEN_KEY, []);
-  return {
-    load: () => {
-      const seen = store.load();
-      if (!Array.isArray(seen)) return [];
-      return seen.flatMap((s): SeenCoat[] =>
-        s && typeof s === 'object' && typeof s.coatId === 'string' ? [{ coatId: s.coatId, ...(isShine(s.shine) ? { shine: s.shine } : {}) }] : []
-      );
-    },
-    save: store.save,
-  };
-}
+const local = () => localStorage;
+const seen = jsonKey<unknown>(local, SEEN_KEY, []);
 
-/** A WalletStore on top of `storage()`. */
-export function storageWalletStore(storage: () => KeyValueStorage): WalletStore {
-  return jsonKey<number | null>(storage, COINS_KEY, null);
-}
-
-/** A MachineStore on top of `storage()`. */
-export function storageMachineStore(storage: () => KeyValueStorage): MachineStore {
-  return jsonKey<SavedMachine | null>(storage, MACHINE_KEY, null);
-}
-
-export const localCatStore: CatStore = storageCatStore(() => localStorage);
-export const localSeenStore: SeenStore = storageSeenStore(() => localStorage);
-export const localWalletStore: WalletStore = storageWalletStore(() => localStorage);
-export const localMachineStore: MachineStore = storageMachineStore(() => localStorage);
+export const localCatStore = storageCatStore(local);
+export const localWalletStore: WalletStore = jsonKey<number | null>(local, COINS_KEY, null);
+export const localMachineStore: MachineStore = jsonKey<SavedMachine | null>(local, MACHINE_KEY, null);
+/** Anything there that is not a coat seen is dropped (the plain coat ids saved before shines came in too). */
+export const localSeenStore: SeenStore = {
+  load: () => {
+    const all = seen.load();
+    if (!Array.isArray(all)) return [];
+    return all.flatMap((s): SeenCoat[] =>
+      s && typeof s === 'object' && typeof s.coatId === 'string' ? [{ coatId: s.coatId, ...(isShine(s.shine) ? { shine: s.shine } : {}) }] : []
+    );
+  },
+  save: seen.save,
+};

@@ -17,6 +17,7 @@ import { Driver, POLL_MS } from '../world/driver';
 import { Machine } from '../world/machine';
 import { Random } from '../world/random';
 import { withCatsOf } from '../world/seen';
+import type { Popup } from './popup';
 import { Renderer } from './renderer';
 import { roam } from './roaming';
 import { Tooltip } from './tooltip';
@@ -35,6 +36,13 @@ const FPS = 60;
 const FRAME_MS = 1000 / FPS;
 const SCALE = 2; // CSS px per cat pixel
 
+/** A window in the middle of VS Code's, one open at a time. */
+interface Panel {
+  readonly popup: Popup;
+  show(): void;
+  frame(now: number): void;
+}
+
 export function startPixelCat(): void {
   if (window.__pixelCatRunning) return;
   window.__pixelCatRunning = true;
@@ -49,10 +57,7 @@ export function startPixelCat(): void {
   const world = new World({ random: new Random(), clock: systemClock, careStore: collection.care });
   let renderer: Renderer;
   let carePanel: CarePanel;
-  let catBoxes: CatBoxes;
-  let cards: CollectionPanel;
-  let distribution: DistributionPanel;
-  let sheet: CoatSheet;
+  let panels: Panel[] = []; // what the 🐈‍⬛'s menu opens
   let menu: FishMenu;
   let handles: CatHandles;
   let ink = '#888';
@@ -80,7 +85,7 @@ export function startPixelCat(): void {
     if (driver.shown !== wasShown) console.info(`[pixel-cat] ${driver.shown ? 'showing' : 'hiding'} the cats`);
     if (driver.shown && !wasShown) ink = workbench.ink();
     carePanel.render(world, driver.shown && driver.debug);
-    if (!driver.shown) for (const p of [catBoxes.popup, cards.popup, distribution.popup, sheet.popup, menu.popup]) p.close();
+    if (!driver.shown) for (const p of [...panels, menu]) p.popup.close();
   }
 
   function frame(now: number) {
@@ -90,10 +95,7 @@ export function startPixelCat(): void {
     driver.frame(now);
     renderer.draw(world, driver.shown, { debug: driver.debug, ink });
     handles.frame(driver.shown);
-    catBoxes.frame(now);
-    cards.frame(now);
-    distribution.frame(now);
-    sheet.frame();
+    for (const p of panels) p.frame(now);
   }
 
   function start() {
@@ -106,40 +108,32 @@ export function startPixelCat(): void {
     carePanel = new CarePanel((id, shine) => collection.setShine(id, shine));
     // The cat boxes: every cat in its box, wherever it is roaming. Clicking a box shuts its cat
     // in (or lets it out); the house beside it gives it up for adoption.
-    catBoxes = new CatBoxes(collection, wallet, systemClock, () => renderer, new Tooltip());
+    const catBoxes = new CatBoxes(collection, wallet, systemClock, () => renderer, new Tooltip());
     // The collection: a card for every coat, found or still to find.
-    cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());
+    const cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());
     // The cat distribution system: the vending machine, and your catcoins.
-    distribution = new DistributionPanel(wallet, machine, () => renderer, new Tooltip());
+    const distribution = new DistributionPanel(wallet, machine, () => renderer, new Tooltip());
     // The coat sheet (debug mode): every coat in every frame.
-    sheet = new CoatSheet(() => renderer);
-    // The 🐈‍⬛'s menu: a fish or a ball of yarn to throw from the 🐈‍⬛, a box to open the cat boxes,
-    // the cards to open the collection, a vending machine to open the cat distribution system, and in debug mode a sheet to open the coat sheet.
-    const closeOthers = (keep: unknown) => {
-      for (const p of [catBoxes, cards, distribution, sheet]) if (p !== keep) p.popup.close();
+    const sheet = new CoatSheet(() => renderer);
+    panels = [catBoxes, cards, distribution, sheet];
+    const closePanels = () => {
+      for (const p of panels) p.popup.close();
     };
+    const open = (panel: Panel) => () => {
+      closePanels();
+      panel.show();
+    };
+    // The 🐈‍⬛'s menu: a fish or a ball of yarn to throw from the 🐈‍⬛, and a button to open each panel.
     menu = new FishMenu(() => renderer, () => driver.debug, {
       fish: (from) => world.throwFish(from.x, from.y),
       yarn: (from) => world.throwYarn(from.x, from.y),
-      box: () => {
-        closeOthers(catBoxes);
-        catBoxes.show();
-      },
-      cards: () => {
-        closeOthers(cards);
-        cards.show();
-      },
-      distribution: () => {
-        closeOthers(distribution);
-        distribution.show();
-      },
-      sheet: () => {
-        closeOthers(sheet);
-        sheet.show();
-      },
+      box: open(catBoxes),
+      cards: open(cards),
+      distribution: open(distribution),
+      sheet: open(sheet),
     });
     workbench.onOtherClick((target) => {
-      for (const p of [catBoxes.popup, cards.popup, distribution.popup, sheet.popup, menu.popup]) p.clickedAt(target);
+      for (const p of [...panels, menu]) p.popup.clickedAt(target);
     });
     resize();
     window.addEventListener('resize', resize);
@@ -155,7 +149,7 @@ export function startPixelCat(): void {
         world.save();
         return;
       }
-      closeOthers(null);
+      closePanels();
       menu.toggle(click.x, click.y);
     });
     // Press on a cat to pick it up, carry it about, let go to drop it.

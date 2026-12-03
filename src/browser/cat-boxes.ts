@@ -39,6 +39,7 @@ export class CatBoxes {
     this.canvas.setAttribute('role', 'img');
     this.popup.el.appendChild(this.canvas);
     this.canvas.addEventListener('click', (e) => {
+      if (e.detail > 1) return; // a double click's second: the paper it was meant for may be gone
       const { x, y } = spritePoint(e, this.pixels());
       const { px } = this.pixels();
       this.clickAt(x, y, this.canvas.width / px, this.canvas.height / px);
@@ -102,6 +103,7 @@ export class CatBoxes {
     if (now - this.readAt >= REREAD_MS) {
       this.boxes = catBoxes(this.collection.records(), this.clock);
       this.readAt = now;
+      if (!this.paper()) this.adopting = null;
       this.updateTooltip(); // the house under the mouse may have come or gone
     }
     const { px, dpr } = this.pixels();

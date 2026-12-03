@@ -38,7 +38,7 @@ export class Machine {
     const saved = this.store.load();
     const slots = saved ? [...saved.slots] : [...FIRST_SLOTS];
     const due = saved ? morningsBetween(saved.stockedAt, now, slots.length) : 0;
-    if (saved && !due) return slots;
+    if (saved && !due && saved.stockedAt <= now) return slots; // (later than now: the clock was set back, so count from now)
     for (let n = 0; n < due && slots.includes(false); n++) slots[slots.indexOf(false)] = true;
     this.store.save({ slots, stockedAt: now });
     return slots;
