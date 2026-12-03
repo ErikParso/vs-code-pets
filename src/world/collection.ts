@@ -37,7 +37,7 @@ export function adoptionReward(cat: CatRecord): number | null {
 export class Collection {
   /** The cats' care, as the World keeps it: by id, read from and saved into their records. */
   readonly care: CareStore = {
-    load: () => Object.fromEntries(this.records().map((r) => [r.id, r.care ?? {}])),
+    load: () => Object.fromEntries(this.records().flatMap((r) => (r.care ? [[r.id, r.care]] : []))),
     // Only into cats still here: a cat gone (from another window, say) gets no care back.
     save: (all) => this.store.save(this.records().map((r) => (all[r.id] ? { ...r, care: all[r.id] } : r))),
   };

@@ -1,6 +1,6 @@
 // The cat distribution system: a window in the middle of VS Code's with a vending machine of cats
 // (machine.ts). The vending machine in the 🐈‍⬛'s menu opens it; its X, Esc or a click outside closes it.
-// Its button buys a cat: the cat's slot lights up and shows it. While none can be bought, hovering the
+// Its button buys a cat: the cat's slot lights up and shows it, and the button is off for a moment. While none can be bought, hovering the
 // button says why, in a tooltip.
 import type { CatDef } from '../world/cat';
 import type { Machine } from '../world/machine';
@@ -12,6 +12,7 @@ import { shimmerFrame } from './shine';
 import type { Tooltip } from './tooltip';
 
 const REREAD_MS = 1000; // how often it looks again at the machine and the wallet while open
+const PAUSE_MS = 1000; // how long the button is off after a cat is bought, so a double click buys just one
 
 export class DistributionPanel {
   readonly popup = centredPopup('pixel-cat-distribution');
@@ -19,6 +20,7 @@ export class DistributionPanel {
   private bought: { slot: number; cat: CatDef } | null = null; // the last one, since it was opened
   private look: MachineLook | null = null;
   private why: string | null = null; // why no cat can be bought
+  private paused = false; // the button is, for PAUSE_MS
   private readAt = -Infinity;
   private drawn = '';
   private mouse: MouseEvent | null = null; // over the panel
@@ -33,10 +35,9 @@ export class DistributionPanel {
     this.canvas.setAttribute('role', 'img');
     this.popup.el.appendChild(this.canvas);
     this.canvas.addEventListener('click', (e) => {
-      if (e.detail > 1) return; // a double click buys one cat
       const hit = this.hit(e);
       if (hit === 'close') this.popup.close();
-      if (hit === 'buy') this.bought = this.machine.buy() ?? this.bought;
+      if (hit === 'buy' && !this.paused) this.buy();
       this.readAt = -Infinity; // show it at once
     });
     this.canvas.addEventListener('mousemove', (e) => {
@@ -54,6 +55,17 @@ export class DistributionPanel {
     this.bought = null;
     this.readAt = -Infinity;
     this.drawn = '';
+  }
+
+  private buy(): void {
+    const bought = this.machine.buy();
+    if (!bought) return;
+    this.bought = bought;
+    this.paused = true;
+    setTimeout(() => {
+      this.paused = false;
+      this.readAt = -Infinity; // show it at once
+    }, PAUSE_MS);
   }
 
   private hit(e: MouseEvent): ReturnType<typeof distributionHit> {
@@ -74,7 +86,7 @@ export class DistributionPanel {
     const { bought } = this;
     if (!this.look || now - this.readAt >= REREAD_MS) {
       this.why = this.machine.whyNot();
-      this.look = { coins: this.wallet.coins(), slots: this.machine.slots(), bought, canBuy: !this.why };
+      this.look = { coins: this.wallet.coins(), slots: this.machine.slots(), bought, canBuy: !this.why && !this.paused };
       this.readAt = now;
       this.updateTooltip();
     }

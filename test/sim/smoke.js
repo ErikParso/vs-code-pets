@@ -80,13 +80,14 @@ async function main() {
     if (f > frames / 2 && f % fishEvery === Math.floor(fishEvery / 2)) for (const keys of DEBUG_CLICKS) browser.clickFish(keys);
   }
 
-  // A cat bought from the vending machine is paid for and joins the others.
+  // A cat bought from the vending machine is paid for and joins the others; a double click buys just one.
   const firstLabel = browser.distributionLabel();
   const coinsBefore = storage.get('pixelCat.coins');
   const collection = () => JSON.parse(storage.get('pixelCat.cats') || '[]');
   const catsBefore = collection().length;
   browser.choose('distribution');
   await browser.step();
+  browser.clickDistribution(BUY.x, BUY.y);
   browser.clickDistribution(BUY.x, BUY.y);
   for (let f = 0; f < settle; f++) await browser.step();
 

@@ -55,7 +55,7 @@ async function main() {
   const here = windowOn(() => storage);
   const there = windowOn(() => behind ?? storage);
   here.cats();
-  there.care.save(there.care.load());
+  here.add({ ...cat, id: 'bought-just-before' });
   behind = new Map(storage);
   here.add(cat);
   there.care.save(there.care.load());
