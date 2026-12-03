@@ -236,18 +236,23 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
     clickFish(keys = {}) {
       click({ target: fishItem, ctrlKey: !!keys.ctrlKey, altKey: !!keys.altKey, shiftKey: !!keys.shiftKey });
     },
-    /** Clicks `button` ('fish', 'yarn', 'box' or 'cards') in the 🐈‍⬛'s menu, in that order, first opening it with the 🐈‍⬛ if it is closed. */
+    /** Clicks `button` ('fish', 'yarn', 'box', 'cards' or 'distribution') in the 🐈‍⬛'s menu, in that order, first opening it with the 🐈‍⬛ if it is closed. */
     choose(button) {
       const menu = document.body.children.find((c) => c.className === 'pixel-cat-menu');
       if (!menu) return;
       if (menu.style.display !== 'flex') this.clickFish();
       if (menu.style.display !== 'flex') return;
-      const canvas = menu.children[['fish', 'yarn', 'box', 'cards'].indexOf(button)];
+      const canvas = menu.children[['fish', 'yarn', 'box', 'cards', 'distribution'].indexOf(button)];
       canvas.dispatch('click', { target: canvas });
     },
     /** The cat boxes panel's description of the cats (its canvas's aria-label), or null if it never drew. */
     boxesLabel() {
       const panel = document.body.children.find((c) => c.className === 'pixel-cat-boxes');
+      return panel ? panel.children[0].getAttribute('aria-label') : null;
+    },
+    /** The cat distribution system's description (its canvas's aria-label), or null if it never drew. */
+    distributionLabel() {
+      const panel = document.body.children.find((c) => c.className === 'pixel-cat-distribution');
       return panel ? panel.children[0].getAttribute('aria-label') : null;
     },
     /** Whether the 🐈‍⬛'s menu is showing. */

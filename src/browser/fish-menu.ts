@@ -1,8 +1,8 @@
 // The 🐈‍⬛'s menu: clicking the 🐈‍⬛ in the status bar opens a little pixel menu just above it, with
-// four buttons, each its own canvas: a bucket of fish (throw the cats one, out of the bucket; the
+// five buttons, each its own canvas: a bucket of fish (throw the cats one, out of the bucket; the
 // menu stays, for the next), a pile of yarn (throw them a ball of yarn, the same way), a pile of
-// boxes (see them all in their boxes) and a fan of cards (the collection of coats); those two
-// close the menu. In debug mode a fifth, a cat sitting, opens the coat sheet.
+// boxes (see them all in their boxes), a fan of cards (the collection of coats) and a vending
+// machine (the cat distribution system); those three close the menu. In debug mode a sixth, a cat sitting, opens the coat sheet.
 import { BUTTON_H, BUTTON_W, paintButton, type MenuButton } from './menu-art';
 import { paintCanvas, Popup } from './popup';
 
@@ -14,6 +14,7 @@ export interface MenuActions {
   yarn: (from: { x: number; y: number }) => void; // `from`: the pile's middle and top, CSS px
   box: () => void;
   cards: () => void;
+  distribution: () => void;
   sheet: () => void;
 }
 
@@ -27,11 +28,11 @@ export class FishMenu {
     private readonly debug: () => boolean,
     actions: MenuActions
   ) {
-    this.buttons = (['fish', 'yarn', 'box', 'cards', 'sheet'] as const).map((kind) => {
+    this.buttons = (['fish', 'yarn', 'box', 'cards', 'distribution', 'sheet'] as const).map((kind) => {
       const canvas = document.createElement('canvas');
       Object.assign(canvas.style, { cursor: 'pointer', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)' });
       canvas.addEventListener('click', () => {
-        if (kind === 'box' || kind === 'cards' || kind === 'sheet') {
+        if (kind !== 'fish' && kind !== 'yarn') {
           this.popup.close();
           return actions[kind]();
         }

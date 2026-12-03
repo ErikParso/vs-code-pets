@@ -42,6 +42,7 @@ async function main() {
   // the panel is opened again a few minutes later and the same click lets it out.
   const boxesAt = Math.floor(frames / 4);
   const unpackAt = boxesAt + Math.floor(fishEvery * 0.7); // before the 🐈‍⬛ closes the panel again
+  const distributionAt = Math.floor(frames / 8); // the cat distribution system, opened from the menu too
   const FIRST_BOX = { x: 50, y: 76 }; // the middle of the first box's front, CSS px on the panel (scale 2)
   const first = cats[0].name;
   const packAt = boxesAt + 20;
@@ -56,6 +57,7 @@ async function main() {
   for (let f = 1; f <= frames; f++) {
     if (f === Math.floor(frames / 2)) browser.setDebug(true);
     if (f === boxesAt || f === unpackAt) browser.choose('box');
+    if (f === distributionAt) browser.choose('distribution');
     await browser.step();
     if (f === boxesAt + 10) {
       boxesShown = browser.boxesOpen();
@@ -86,6 +88,8 @@ async function main() {
   if (menuClosedOnFish) problems.push("The 🐈‍⬛'s menu closed when its fish was clicked.");
   if (!boxesShown) problems.push("The box in the 🐈‍⬛'s menu did not open the cat boxes.");
   for (const c of cats) if (!(boxesLabel || '').includes(`${c.name}:`)) problems.push(`${c.name} was not in the cat boxes (${boxesLabel}).`);
+  if (!(browser.distributionLabel() || '').includes('6 catcoins')) problems.push(`The cat distribution system did not show the first 6 catcoins (${browser.distributionLabel()}).`);
+  if (storage.get('pixelCat.coins') !== '6') problems.push('The wallet was not saved.');
   if (!closedByX) problems.push("The cat boxes' X did not close them.");
   if (browser.boxesOpen()) problems.push('A click elsewhere did not close the cat boxes.');
   if (!(packedLabel || '').includes(`${first} (packed):`)) problems.push(`Clicking ${first}'s box did not pack it (${packedLabel}).`);

@@ -8,8 +8,9 @@ import { CatBoxes } from './cat-boxes';
 import { CatHandles } from './cat-handles';
 import { CoatSheet } from './coat-sheet';
 import { FishMenu } from './fish-menu';
-import { localCatStore, localSeenStore } from './cat-store';
+import { localCatStore, localSeenStore, localWalletStore } from './cat-store';
 import { CollectionPanel } from './collection-panel';
+import { DistributionPanel } from './distribution-panel';
 import { systemClock } from '../world/clock';
 import { Collection } from '../world/collection';
 import { Driver, POLL_MS } from '../world/driver';
@@ -19,6 +20,7 @@ import { Renderer } from './renderer';
 import { roam } from './roaming';
 import { Tooltip } from './tooltip';
 import { workbench } from './workbench';
+import { Wallet } from '../world/wallet';
 import { World } from '../world/world';
 
 declare global {
@@ -46,6 +48,7 @@ export function startPixelCat(): void {
   let carePanel: CarePanel;
   let catBoxes: CatBoxes;
   let cards: CollectionPanel;
+  let distribution: DistributionPanel;
   let sheet: CoatSheet;
   let menu: FishMenu;
   let handles: CatHandles;
@@ -74,7 +77,7 @@ export function startPixelCat(): void {
     if (driver.shown !== wasShown) console.info(`[pixel-cat] ${driver.shown ? 'showing' : 'hiding'} the cats`);
     if (driver.shown && !wasShown) ink = workbench.ink();
     carePanel.render(world, driver.shown && driver.debug);
-    if (!driver.shown) for (const p of [catBoxes.popup, cards.popup, sheet.popup, menu.popup]) p.close();
+    if (!driver.shown) for (const p of [catBoxes.popup, cards.popup, distribution.popup, sheet.popup, menu.popup]) p.close();
   }
 
   function frame(now: number) {
@@ -86,6 +89,7 @@ export function startPixelCat(): void {
     handles.frame(driver.shown);
     catBoxes.frame(now);
     cards.frame(now);
+    distribution.frame();
     sheet.frame();
   }
 
@@ -102,12 +106,14 @@ export function startPixelCat(): void {
     catBoxes = new CatBoxes(collection, systemClock, () => renderer, new Tooltip());
     // The collection: a card for every coat, found or still to find.
     cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());
+    // The cat distribution system: your catcoins.
+    distribution = new DistributionPanel(new Wallet(localWalletStore), () => renderer);
     // The coat sheet (debug mode): every coat in every frame.
     sheet = new CoatSheet(() => renderer);
     // The 🐈‍⬛'s menu: a fish or a ball of yarn to throw from the 🐈‍⬛, a box to open the cat boxes,
-    // the cards to open the collection, and in debug mode a sheet to open the coat sheet.
+    // the cards to open the collection, a vending machine to open the cat distribution system, and in debug mode a sheet to open the coat sheet.
     const closeOthers = (keep: unknown) => {
-      for (const p of [catBoxes, cards, sheet]) if (p !== keep) p.popup.close();
+      for (const p of [catBoxes, cards, distribution, sheet]) if (p !== keep) p.popup.close();
     };
     menu = new FishMenu(() => renderer, () => driver.debug, {
       fish: (from) => world.throwFish(from.x, from.y),
@@ -120,13 +126,17 @@ export function startPixelCat(): void {
         closeOthers(cards);
         cards.show();
       },
+      distribution: () => {
+        closeOthers(distribution);
+        distribution.show();
+      },
       sheet: () => {
         closeOthers(sheet);
         sheet.show();
       },
     });
     workbench.onOtherClick((target) => {
-      for (const p of [catBoxes.popup, cards.popup, sheet.popup, menu.popup]) p.clickedAt(target);
+      for (const p of [catBoxes.popup, cards.popup, distribution.popup, sheet.popup, menu.popup]) p.clickedAt(target);
     });
     resize();
     window.addEventListener('resize', resize);

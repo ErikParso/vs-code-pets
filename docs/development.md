@@ -83,6 +83,9 @@ sheet (debug mode), then record the coat snapshots.
   (`boxes.ts`), its icon in `BUTTON_ART` (`box-art.ts`), and what it does in `CatBoxes.press`. What
   can't be undone is asked first, with `CatBoxes.ask`: a sign over the dimmed panel, and only its Yes
   does it.
+- **The wallet** (`wallet.ts`, kept in `localStorage` as `pixelCat.coins`): your catcoins, 6 at first
+  (`FIRST_COINS`). The cat distribution system (`distribution-panel.ts`, drawn by `distribution-art.ts`),
+  the vending machine in the 🐈‍⬛'s menu, shows them. What they will be for: `catcoin-economy.md`.
 - **Coats** (`coats.ts`): 28, each a sprite in its own colours (see Sprites and coats). Every coat
   must look unlike every other, locked or not. A coat taken out: a cat
   saved in it wears the first coat (`coatOf`), its card leaves the collection, and its id stays
@@ -128,7 +131,7 @@ with its own buttons. Shine cycles a cat through none, silver and rainbow; it is
 shine, so its coat's card keeps the rarest one for good. Alt+click the 🐈‍⬛ to make the cats
 hungrier, Shift+click to make them fuller; Ctrl+click adds trust, Ctrl+Shift+click takes it away.
 
-The 🐈‍⬛'s menu gets a fifth button, a cat sitting, that opens the coat sheet (`coat-sheet.ts`):
+The 🐈‍⬛'s menu gets a sixth button, a cat sitting, that opens the coat sheet (`coat-sheet.ts`):
 every coat in each animation (walk, jump, sit, play, sleep, climb, eat, held), looping roughly as in the
 game, then in its box, blinking now and then, drawn by the same code as the game (`cat-art.ts`,
 `paintOpenBox` in `box-art.ts`).

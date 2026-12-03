@@ -1,7 +1,7 @@
 // The 🐈‍⬛'s menu buttons, each a tile in a dark frame. The fish button: a metal bucket with a fish
 // lying across the top. The box button: a pile of closed boxes, a cat's eyes and name sticker on
 // two, the third still empty. The yarn button: a wicker basket of balls of yarn. The cards button: a
-// fan of collectible cards. The sheet button (debug mode): a cat sitting.
+// fan of collectible cards. The distribution button: a vending machine of cats. The sheet button (debug mode): a cat sitting.
 import { basicStriped, PALETTE, PROPS } from '../world/sprites';
 import { CLOSED_CARD, PANEL } from './box-art';
 import { paintRows, type Paint } from './pixel-art';
@@ -76,14 +76,38 @@ const CARDS = [
   '........kkkkkkkk....',
 ];
 
+// The vending machine: R its body, D its shade, cats' heads (O, w, B) on two shelves (s) behind the
+// glass (g), a catcoin (Y) over the slot, and the hatch they come out of.
+const MACHINE_COLORS: Record<string, string> = { k: '#000000', R: '#d9506e', D: '#9c2f4b', g: '#2a4c70', s: '#6b7178', O: '#e8913a', w: '#f6f0dc', B: '#858c9a', Y: '#f2c53d' };
+// prettier-ignore
+const MACHINE = [
+  'kkkkkkkkkkkkkkkk',
+  'kRRRRRRRRRRRRRRk',
+  'kRkkkkkkkkkRRRRk',
+  'kRkOgOgwgwkRYYRk',
+  'kRkOOOgwwwkRYYRk',
+  'kRkssssssskRRRRk',
+  'kRkBgBgOgOkRkkRk',
+  'kRkBBBgOOOkRRRRk',
+  'kRkssssssskRwwRk',
+  'kRkkkkkkkkkRwwRk',
+  'kRRRRRRRRRRRRRRk',
+  'kRRkkkkkkkRRRRRk',
+  'kRRkkkkkkkRRRRRk',
+  'kDDDDDDDDDDDDDDk',
+  'kkkkkkkkkkkkkkkk',
+  '.kk..........kk.',
+];
+
 /** The 🐈‍⬛'s menu buttons, in order. The sheet shows only in debug mode. */
-export type MenuButton = 'fish' | 'yarn' | 'box' | 'cards' | 'sheet';
+export type MenuButton = 'fish' | 'yarn' | 'box' | 'cards' | 'distribution' | 'sheet';
 
 const ICONS = {
   fish: [BUCKET, BUCKET_COLORS],
   yarn: [YARN, YARN_COLORS],
   box: [PILE, PILE_COLORS],
   cards: [CARDS, CARDS_COLORS],
+  distribution: [MACHINE, MACHINE_COLORS],
   sheet: [basicStriped.frame('sit'), PALETTE], // just a cat
 } as const;
 
