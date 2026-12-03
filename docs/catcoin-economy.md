@@ -35,13 +35,13 @@ A common cat always funds one machine pull. A rarer cat funds more pulls.
 The Cat Machine is a six-slot vending machine. A stocked slot sells one random cat for **3 catcoins**.
 
 - It begins with **two stocked slots**.
-- Every **two days**, it refills one empty slot.
+- Every **morning at 6:00**, it refills one empty slot.
 - It holds at most **six** stocked cats; refilling pauses while full.
 - Buying a cat empties one slot.
 - At 15 owned cats, purchases are blocked until a box is free, but stocked slots keep their cats.
-- At zero owned cats, the next stocked cat is free. This is the recovery path for an empty or broken save.
+- Not built yet, needed once accessories also cost catcoins: at zero owned cats, the next stocked cat is free. Until then giving up the last cat always pays for the next one.
 
-This caps the long-term supply at one new cat stocked per two days, while letting an absent player return to accumulated stock.
+This caps the long-term supply at one new cat stocked per day, while letting an absent player return to accumulated stock.
 
 ### Accessory Machine
 
@@ -59,6 +59,6 @@ This caps the long-term supply at one new cat stocked per two days, while lettin
 
 ## Early pacing estimate
 
-The Cat Machine refills at most one slot every two days, capping new-cat availability at **0.5 cats/day** (3.5/week), regardless of roster size. More active cats still produce more sale coins and therefore more accessory purchases or saved catcoins.
+The Cat Machine refills at most one slot a day, capping new-cat availability at **1 cat/day** (7/week), regardless of roster size. More active cats still produce more sale coins and therefore more accessory purchases or saved catcoins.
 
-These are initial estimates only. Build a deterministic economy simulation before implementation and tune the trust pace, rarity payouts, initial stock, and two-day refill interval against it.
+These are initial estimates only. Tune the trust pace, rarity payouts, initial stock, and daily refill against a simulation.

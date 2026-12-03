@@ -49,6 +49,11 @@ export class Collection {
     return this.records().map(({ care, ...def }) => def);
   }
 
+  /** `cat` joins your cats. */
+  add(cat: CatDef): void {
+    this.store.save([...this.records(), cat]);
+  }
+
   /** Packs `id` in its box if it is out, lets it out if it is packed (world.ts does the rest). */
   togglePacked(id: string): void {
     this.store.save(this.records().map((c) => (c.id === id ? { ...c, care: { ...c.care, packed: !c.care?.packed } } : c)));

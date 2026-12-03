@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.1.119 - 0.1.184
+## 0.1.119 - 0.1.186
 
+- Buy a cat from the vending machine in the cat distribution system, for 3 catcoins: one of its slots
+  lights up and shows who it is. Every morning at 6:00 a new cat comes to an empty slot.
 - A cat with all 5 hearts can be adopted: click the little house beside its box and confirm its
   adoption paper. It goes home with new owners, and you get 3 to 12 catcoins, more for a rarer coat.
 - The cat distribution system: a new button in the 🐈‍⬛ menu, a vending machine, opens a window that

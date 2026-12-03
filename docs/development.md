@@ -82,9 +82,15 @@ sheet (debug mode), then record the coat snapshots.
   `box-art.ts`). Clicking it puts up an adoption paper (`adoption-art.ts`); its Confirm takes the cat
   out of the collection for good (`Collection.adopt`) and adds its reward to the wallet, by its coat's
   rarity: common 3, uncommon 4, rare 6, epic 8, legendary 12 (`REWARD`).
+- **The vending machine** (`machine.ts`, kept in `localStorage` as `pixelCat.machine`): six slots, two
+  with a cat in them at first. Every morning at 6:00 local time one empty slot gets a cat (mornings
+  while VS Code was closed count too; with no slot empty, nothing comes). Buying one costs `PRICE`
+  (3 catcoins) and needs a box free. The cat is made up then (`new-cat.ts`: a name not taken, a coat by
+  rarity, energy 0.3-1, maybe a shine), joins the collection at once, and shows in its slot, lit up, until
+  the next one or the window closes.
 - **The wallet** (`wallet.ts`, kept in `localStorage` as `pixelCat.coins`): your catcoins, 6 at first
   (`FIRST_COINS`). The cat distribution system (`distribution-panel.ts`, drawn by `distribution-art.ts`),
-  the vending machine in the 🐈‍⬛'s menu, shows them. What they will be for: `catcoin-economy.md`.
+  the vending machine in the 🐈‍⬛'s menu, shows them. The plan for them: `catcoin-economy.md`.
 - **Coats** (`coats.ts`): 28, each a sprite in its own colours (see Sprites and coats). Every coat
   must look unlike every other, locked or not. A coat taken out: a cat
   saved in it wears the first coat (`coatOf`), its card leaves the collection, and its id stays

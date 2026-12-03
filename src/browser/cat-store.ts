@@ -1,16 +1,18 @@
 // The collection of cats (collection.ts), each cat one record with its care, and the coats ever
-// seen, each with the rarest shine seen in it (seen.ts), and the wallet (wallet.ts), each kept as
+// seen, each with the rarest shine seen in it (seen.ts), the wallet (wallet.ts) and the vending machine (machine.ts), each kept as
 // JSON under its own key of a
 // key-value storage. In VS Code that is its
 // localStorage: shared by all its windows and kept between sessions.
 import type { CatRecord, CatStore } from '../world/collection';
 import type { SeenCoat, SeenStore } from '../world/seen';
+import type { MachineStore, SavedMachine } from '../world/machine';
 import { isShine } from '../world/shine';
 import type { WalletStore } from '../world/wallet';
 
 const CATS_KEY = 'pixelCat.cats'; // [{id, name, coat, energy, shine?, care: {fedAt, trust, playedAt, packed}}]
 const SEEN_KEY = 'pixelCat.seen'; // [{coatId, shine?: 'silver' | 'rainbow'}, ...]
 const COINS_KEY = 'pixelCat.coins'; // a number
+const MACHINE_KEY = 'pixelCat.machine'; // {slots: [true, ...], stockedAt}
 
 /** The part of the Web Storage API the stores need. */
 export interface KeyValueStorage {
@@ -64,6 +66,12 @@ export function storageWalletStore(storage: () => KeyValueStorage): WalletStore 
   return jsonKey<number | null>(storage, COINS_KEY, null);
 }
 
+/** A MachineStore on top of `storage()`. */
+export function storageMachineStore(storage: () => KeyValueStorage): MachineStore {
+  return jsonKey<SavedMachine | null>(storage, MACHINE_KEY, null);
+}
+
 export const localCatStore: CatStore = storageCatStore(() => localStorage);
 export const localSeenStore: SeenStore = storageSeenStore(() => localStorage);
 export const localWalletStore: WalletStore = storageWalletStore(() => localStorage);
+export const localMachineStore: MachineStore = storageMachineStore(() => localStorage);

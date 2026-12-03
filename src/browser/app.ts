@@ -8,12 +8,13 @@ import { CatBoxes } from './cat-boxes';
 import { CatHandles } from './cat-handles';
 import { CoatSheet } from './coat-sheet';
 import { FishMenu } from './fish-menu';
-import { localCatStore, localSeenStore, localWalletStore } from './cat-store';
+import { localCatStore, localMachineStore, localSeenStore, localWalletStore } from './cat-store';
 import { CollectionPanel } from './collection-panel';
 import { DistributionPanel } from './distribution-panel';
 import { systemClock } from '../world/clock';
 import { Collection } from '../world/collection';
 import { Driver, POLL_MS } from '../world/driver';
+import { Machine } from '../world/machine';
 import { Random } from '../world/random';
 import { withCatsOf } from '../world/seen';
 import { Renderer } from './renderer';
@@ -38,10 +39,11 @@ export function startPixelCat(): void {
   if (window.__pixelCatRunning) return;
   window.__pixelCatRunning = true;
 
-  // Your cats: at first Jexit, Erik and Boris (see collection.ts). Which
+  // Your cats: at first Jexit, Erik and Boris, then those from the vending machine. Which
   // window each is in is settled by Web Locks (roaming.ts).
   const collection = new Collection(localCatStore);
   const wallet = new Wallet(localWalletStore);
+  const machine = new Machine(localMachineStore, wallet, collection, new Random(), systemClock);
   const stays = (id: string) => collection.cats().some((c) => c.id === id);
 
   const world = new World({ random: new Random(), clock: systemClock, careStore: collection.care });
@@ -90,7 +92,7 @@ export function startPixelCat(): void {
     handles.frame(driver.shown);
     catBoxes.frame(now);
     cards.frame(now);
-    distribution.frame();
+    distribution.frame(now);
     sheet.frame();
   }
 
@@ -107,8 +109,8 @@ export function startPixelCat(): void {
     catBoxes = new CatBoxes(collection, wallet, systemClock, () => renderer, new Tooltip());
     // The collection: a card for every coat, found or still to find.
     cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());
-    // The cat distribution system: your catcoins.
-    distribution = new DistributionPanel(wallet, () => renderer);
+    // The cat distribution system: the vending machine, and your catcoins.
+    distribution = new DistributionPanel(wallet, machine, () => renderer, new Tooltip());
     // The coat sheet (debug mode): every coat in every frame.
     sheet = new CoatSheet(() => renderer);
     // The 🐈‍⬛'s menu: a fish or a ball of yarn to throw from the 🐈‍⬛, a box to open the cat boxes,

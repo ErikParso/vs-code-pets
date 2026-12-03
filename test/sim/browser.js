@@ -250,6 +250,11 @@ function createBrowser({ layout, seed, startMs, storage, script }) {
       const panel = document.body.children.find((c) => c.className === 'pixel-cat-boxes');
       return panel ? panel.children[0].getAttribute('aria-label') : null;
     },
+    /** Clicks the cat distribution system at (x, y), CSS px from its top left. */
+    clickDistribution(x, y) {
+      const panel = document.body.children.find((c) => c.className === 'pixel-cat-distribution');
+      if (panel) panel.children[0].dispatch('click', { offsetX: x, offsetY: y, target: panel.children[0] });
+    },
     /** The cat distribution system's description (its canvas's aria-label), or null if it never drew. */
     distributionLabel() {
       const panel = document.body.children.find((c) => c.className === 'pixel-cat-distribution');
