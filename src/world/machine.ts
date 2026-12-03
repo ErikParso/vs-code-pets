@@ -58,9 +58,10 @@ export class Machine {
     const slots = this.slots();
     const slot = this.random.oneOf(slots.flatMap((full, i) => (full ? [i] : [])));
     const cat = newCat(this.collection.cats(), this.random, this.clock);
+    this.collection.add(cat);
+    if (!this.collection.cats().some((c) => c.id === cat.id)) return null; // not saved (the storage is full): not paid for
     this.store.save({ slots: slots.map((full, i) => full && i !== slot), stockedAt: this.clock.now() });
     this.wallet.add(-PRICE);
-    this.collection.add(cat);
     return { slot, cat };
   }
 }

@@ -29,16 +29,14 @@ export { Random } from './random';
 export { layoutFromRects, PARTS } from './layout';
 export { storageCatStore } from '../browser/cat-store';
 export { Collection, FIRST_CATS } from './collection';
-export { Machine } from './machine';
-export { Wallet } from './wallet';
 export * as config from './config';
 `;
 
-/** The World and what drives it, from `srcDir` (src or a copy), loaded as a module. */
-async function loadWorld(srcDir = SRC) {
+/** The World and what drives it, from `srcDir` (src or a copy, maybe an older one), and `more` exports, loaded as a module. */
+async function loadWorld(srcDir = SRC, more = '') {
   const result = await esbuild.build({
     ...COMMON,
-    stdin: { contents: WORLD_API, resolveDir: path.join(srcDir, 'world'), loader: 'ts', sourcefile: 'world-api.ts' },
+    stdin: { contents: WORLD_API + more, resolveDir: path.join(srcDir, 'world'), loader: 'ts', sourcefile: 'world-api.ts' },
     format: 'cjs',
     platform: 'node',
     write: false,

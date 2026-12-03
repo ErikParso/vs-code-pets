@@ -37,7 +37,7 @@ The Cat Machine is a six-slot vending machine. A stocked slot sells one random c
 - It holds at most **six** stocked cats; refilling pauses while full.
 - Buying a cat empties one slot.
 - At 15 owned cats, purchases are blocked until a box is free, but stocked slots keep their cats.
-- Giving up your last cat always pays for the next one, so you can't get stuck without any.
+- Giving up your last cat always pays for the next one, so you can't get stuck without any. If accessories (or anything else) ever cost catcoins too, this no longer holds: then add that with no cats and fewer than 3 catcoins, the next cat is free.
 
 This caps the long-term supply at one new cat stocked per day, while letting an absent player return to accumulated stock.
 

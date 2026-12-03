@@ -27,6 +27,7 @@ export class CatBoxes {
   private cols = 1;
   private mouse: { x: number; y: number; clientX: number; clientY: number } | null = null; // over the panel (x, y in sprite px)
   private adopting: string | null = null; // the id of the cat whose adoption paper is up
+  private paperTurned = false; // the last click put the paper up, or away
 
   /** `px`: device pixels per sprite pixel; `dpr`: device pixels per CSS pixel (both from the Renderer). */
   constructor(
@@ -39,10 +40,12 @@ export class CatBoxes {
     this.canvas.setAttribute('role', 'img');
     this.popup.el.appendChild(this.canvas);
     this.canvas.addEventListener('click', (e) => {
-      if (e.detail > 1) return; // a double click's second: the paper it was meant for may be gone
+      if (e.detail > 1 && this.paperTurned) return; // a double click's second, not meant for what is there now
+      const before = this.adopting;
       const { x, y } = spritePoint(e, this.pixels());
       const { px } = this.pixels();
       this.clickAt(x, y, this.canvas.width / px, this.canvas.height / px);
+      this.paperTurned = this.adopting !== before;
       this.readAt = -Infinity; // show it at once
     });
     this.canvas.addEventListener('mousemove', (e) => {

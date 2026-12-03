@@ -6,13 +6,13 @@
 'use strict';
 
 const assert = require('assert');
-const { loadWorld } = require('../../scripts/bundle');
+const { loadWorld, SRC } = require('../../scripts/bundle');
 const { seededRandom } = require('./session');
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // local time
 
 async function main() {
-  const { Collection, Machine, Random, Wallet, storageCatStore } = await loadWorld();
+  const { Collection, Machine, Random, Wallet, storageCatStore } = await loadWorld(SRC, "export { Machine } from './machine'; export { Wallet } from './wallet';");
   const memory = () => {
     let value = null;
     return { load: () => value, save: (v) => (value = v) };
@@ -41,6 +41,11 @@ async function main() {
   machine.buy();
   assert.strictEqual(machine.buy(), null, 'none without catcoins');
   assert.strictEqual(stockAt(now), 4, 'and then none leaves its slot');
+
+  const full = new Collection({ load: () => [], save: () => {} }); // storage that is full: nothing is saved
+  const rich = new Wallet(memory());
+  assert.strictEqual(new Machine(memory(), rich, full, new Random(seededRandom(1)), { now: () => now }).buy(), null);
+  assert.strictEqual(rich.coins(), 6, 'a cat that could not be saved costs nothing');
 
   stockAt(at(60, 12)); // the clock is a month ahead...
   wallet.add(9);

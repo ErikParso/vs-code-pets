@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.119 - 0.1.190
+## 0.1.119 - 0.1.191
 
 - Buy a cat from the vending machine in the cat distribution system, for 3 catcoins: one of its slots
   lights up and shows who it is. Every morning at 6:00 a new cat comes to an empty slot.
