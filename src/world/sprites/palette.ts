@@ -1,9 +1,8 @@
 // The colours pixel art is painted in, by character.
 
-/** The colours every cat shares, whatever its coat: pink, a collar's tag, and the fish and yarn. */
+/** The colours every cat shares, whatever its coat: pink, and the fish and yarn. */
 export const SHARED: Readonly<Record<string, string>> = {
   P: '#f29bb0', // pink
-  G: '#f2d14b', // a collar's tag
   B: '#4f9bd9', // fish
   L: '#cfe6f5', // fish belly
   R: '#d9506e', // yarn

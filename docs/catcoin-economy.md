@@ -1,6 +1,6 @@
 # Catcoin economy
 
-A future replacement for cats bringing friends. Cats and accessories come from separate vending machines.
+The planned way to get new cats (it replaces cats bringing friends, which are gone). Cats and accessories come from separate vending machines.
 
 ## Core loop
 

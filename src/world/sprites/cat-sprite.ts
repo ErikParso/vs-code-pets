@@ -1,11 +1,10 @@
-// What every cat sprite is: its frames, its cat peeking out of a box, and where its collar goes in
-// each frame. Sprites form a tree (basic/basic.ts at the root): a sprite extends another and
+// What every cat sprite is: its frames, and its cat peeking out of a box. Sprites form a tree (basic/basic.ts at the root): a sprite extends another and
 // overrides only what differs, often by laying pixels over its parent's (`withDots`), e.g. stripes.
 // A coat (coats.ts) names its sprite and gives a colour for each of the sprite's slots.
 //
 // Pixel art is rows of characters, one per pixel: '.' see-through, and a letter for each colour.
 // A sprite names the letters a coat colours (`slots`, e.g. fur: 'O'); the rest are SHARED
-// (palette.ts): P pink, G a collar's tag. In a collar, C is the band, in the cat's collar colour.
+// (palette.ts): P pink.
 import { SHARED } from './palette';
 
 /** Every frame a cat can be drawn in. */
@@ -42,9 +41,6 @@ export abstract class CatSprite {
 
   /** The cat peeking out of a box, eyes open or shut, PEEK_W x PEEK_H. */
   abstract peek(blink: boolean): readonly string[];
-
-  /** Where the collar goes in `frame` (C the band, G its tag, K outline); none for no collar there. */
-  abstract collar(frame: CatFrame): readonly Dot[];
 }
 
 /** `rows` with `dots` laid over them. A dot off the art, or on a see-through pixel, is a mistake. */
@@ -66,8 +62,8 @@ export function patch(rows: readonly string[], changes: Record<number, string>):
 
 /** Fails loudly if `sprite` has a frame or peek of the wrong size, or a letter no colour is for. */
 export function checkSprite(name: string, sprite: CatSprite): void {
-  const letters = new Set([...Object.values(sprite.slots), ...Object.keys(SHARED), '.', 'C']);
-  const art = [...CAT_FRAMES.flatMap((f) => [...sprite.frame(f), sprite.collar(f).map(([, , ch]) => ch).join('')]), ...sprite.peek(false), ...sprite.peek(true)];
+  const letters = new Set([...Object.values(sprite.slots), ...Object.keys(SHARED), '.']);
+  const art = [...CAT_FRAMES.flatMap((f) => sprite.frame(f)), ...sprite.peek(false), ...sprite.peek(true)];
   for (const ch of new Set(art.join(''))) if (!letters.has(ch)) throw new Error(`sprite ${name}: no colour for '${ch}' (not one of its slots, nor shared)`);
   const size = (rows: readonly string[]) => `${rows[0]?.length ?? 0}x${rows.length}`;
   const expect = (what: string, rows: readonly string[], w: number, h: number) => {

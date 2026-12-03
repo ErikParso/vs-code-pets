@@ -8,8 +8,8 @@
   cats, the fish and yarn, and the layout; `Driver` moves it on each frame; `CatBrain` decides
   what a cat does next; `Cat`, `Care`, `Navigator`, `FishPond` (`fish.ts`) and `YarnPile`
   (`yarn.ts`) each own their part, the last two sharing what is thrown to the cats (`thrown.ts`:
-  the throw, falling off a floor, the limit of `MAX_FISH`); `collection.ts` is your cats and their
-  steps, `coats.ts` the coats they come in, `seen.ts` the coats ever had (for the collection of
+  the throw, falling off a floor, the limit of `MAX_FISH`); `collection.ts` is your cats,
+  `coats.ts` the coats they come in, `seen.ts` the coats ever had (for the collection of
   coats), `boxes.ts` what the cat boxes show. `config.ts` holds
   every tuning number. `sprites/` is the cat art, below.
 - `src/browser/`: the cat script's browser side: reading VS Code's workbench, drawing, the debug
@@ -26,7 +26,7 @@
 
 ## Sprites and coats
 
-A coat (`src/world/coats.ts`) keeps its game properties (id, name, rarity, collar, sponsor) apart
+A coat (`src/world/coats.ts`) keeps its game properties (id, name, rarity, sponsor) apart
 from its `look`: a sprite and a colour for each of the sprite's slots, by name.
 
 ```ts
@@ -39,7 +39,7 @@ compile. The coats use `colors(fur, 'white chest'?)` to fill these from the `FUR
 The sprites are a class tree in `src/world/sprites/`, one folder per base sprite:
 
 - `cat-sprite.ts`: what every sprite gives (`slots`, `frame(name)`, `peek(blink)` for the box
-  panel, `collar(frame)`), the frame names and sizes, and `withDots`, which lays pixels over a
+  panel), the frame names and sizes, and `withDots`, which lays pixels over a
   parent's frame.
 - `basic/basic.ts`: `Basic`, the root: a short-haired cat in one fur, no markings. Slots
   `outline` (K), `fur` (O), `chest` (W: chest and paws).
@@ -51,7 +51,7 @@ The sprites are a class tree in `src/world/sprites/`, one folder per base sprite
   lays large patches over `Basic`'s fur with masks (`withPatches`: a mask's letter paints only fur,
   so it can be drawn roughly). The tail is always `patch` (Bicolors, Calicos, Tortoiseshell, Koi,
   Patchwork, Camo, Milkat).
-- `palette.ts`: `SHARED`, the colours no coat sets (P pink, G a collar's tag, fish, yarn), and
+- `palette.ts`: `SHARED`, the colours no coat sets (P pink, fish, yarn), and
   `PALETTE` for art in no coat (menu icons). `props.ts`: fish and yarn.
 - `index.ts`: one instance of each sprite, for coats to name. Each is checked when loaded: every
   frame the right size, and every letter in its art one of its slots or shared.
@@ -76,31 +76,20 @@ sheet (debug mode), then record the coat snapshots.
   VS Code is closed; trust changes only when a cat eats or plays.
 - **The collection** (`collection.ts`, kept in `localStorage` as `pixelCat.cats`): your cats, at
   most `BOXES` (15). It starts as `FIRST_CATS`. Each cat is one record: a unique `id`, a
-  name, a coat, its energy, its step and its `care` (hunger, trust, play, packed; the World reads
-  and saves it through `Collection.care`, by id, and never into a cat that is gone). Each cat
-  takes three steps, one at a time, from the button
-  beside its box (`step`, the one it is at: `collar`, `friend`, `depart`):
-  1. **Collar,** from 2 hearts (`COLLAR_HEARTS`): from then on it wears its collar, roaming and
-     in its box, in its coat's colour. The collar's pixels for each frame come from its sprite's
-     `collar(frame)` (`src/world/sprites/`); the box's are `PEEK_COLLAR`.
-  2. **Friend,** at 5 hearts (`FRIEND_HEARTS`) with a box free: a new cat joins, made up there and
-     then: a name not taken, a coat by rarity, energy 0.3-1.2. It starts out roaming.
-  3. **Goodbye,** once it has brought its friend: its record leaves the collection, care and all;
-     every window drops it at its next poll.
-  The rules are `whyNot` (collection.ts): why a cat can't take its step yet, as the player is told
-  (hovering its greyed-out button shows it in a tooltip), or null if it can. `takeStep` checks
-  them again against what is saved, so a stale panel can't take a step twice. Goodbye is asked
-  first, on a sign over the dimmed panel (`paintGoodbye`): only its Yes takes the step.
-  No progress can be lost: a cat only goes once it has brought its friend, so there are always
-  as many cats still to bring theirs as there were at the start, and with every box full all the
-  others may go.
-- **Coats** (`coats.ts`): 28, each a sprite in its own colours (see Sprites and coats), with its
-  collar colour. Every coat must look unlike every other, locked or not. A coat taken out: a cat
+  name, a coat, its energy and its `care` (hunger, trust, play, packed; the World reads
+  and saves it through `Collection.care`, by id, and never into a cat that is gone).
+- **Buttons beside the boxes:** a box can have a button (`button` in `boxes.ts`), greyed out with the
+  reason in a tooltip while it can't be pressed. There are none now. To add one: a `ButtonKind`
+  (`boxes.ts`), its icon in `BUTTON_ART` (`box-art.ts`), and what it does in `CatBoxes.press`. What
+  can't be undone is asked first, with `CatBoxes.ask`: a sign over the dimmed panel, and only its Yes
+  does it.
+- **Coats** (`coats.ts`): 28, each a sprite in its own colours (see Sprites and coats). Every coat
+  must look unlike every other, locked or not. A coat taken out: a cat
   saved in it wears the first coat (`coatOf`), its card leaves the collection, and its id stays
-  taken. A friend's coat is rolled from every coat not locked for sponsoring, each weighted
+  taken. A new cat's coat is rolled (`rollCoat`) from every coat not locked for sponsoring, each weighted
   by its rarity: common 6, uncommon 4, rare 3, epic 2, legendary 1. So a rarer coat is always
   less likely than a commoner one, and a rarity with no coats is never rolled.
-- **Shine** (`world/shine.ts`): a new friend is rainbow 5% of the time, silver 10%, otherwise
+- **Shine** (`world/shine.ts`): a new cat is rainbow 5% of the time, silver 10%, otherwise
   plain (`SHINE_CHANCE`); the first cats are plain. It is kept with the cat (`shine`, missing for
   none) and drawn by `browser/shine.ts`: a tint over its fur (not its outline), one colour per
   sprite pixel, from bands fixed to the screen that drift slowly, so a moving cat shimmers faster.
@@ -142,7 +131,7 @@ hungrier, Shift+click to make them fuller; Ctrl+click adds trust, Ctrl+Shift+cli
 The 🐈‍⬛'s menu gets a fifth button, a cat sitting, that opens the coat sheet (`coat-sheet.ts`):
 every coat in each animation (walk, jump, sit, play, sleep, climb, eat, held), looping roughly as in the
 game, then in its box, blinking now and then, drawn by the same code as the game (`cat-art.ts`,
-`paintOpenBox` in `box-art.ts`). Click it to put the collars on or take them off.
+`paintOpenBox` in `box-art.ts`).
 
 ## Simulation tests
 
@@ -195,8 +184,8 @@ take `--src <copy of src/>` to try a change without touching the real files.
 
 `node test/art/coats.js` (part of `npm test`) draws every coat through the real drawing code and
 compares every pixel's colour with `test/art/snapshots/<coat id>.json`. For each coat it covers
-every cat frame as the renderer builds it, with and without its collar; its cat peeking out of a
-box in the cat boxes panel, eyes open and blinking, with and without a collar; and its card in
+every cat frame as the renderer builds it; its cat peeking out of a
+box in the cat boxes panel, eyes open and blinking; and its card in
 the collection, found and unseen. Fish and yarn don't depend on the coat and are checked once,
 in `_props.json`. It compares final colours, not the art's letters, so the art can be reorganised
 freely as long as every cat still looks the same. A failure names the coat, the image and the

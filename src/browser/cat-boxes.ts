@@ -1,20 +1,27 @@
 // The cat boxes panel: every cat in its box, wherever it is roaming, floating in the middle of
 // the window. The box in the 🐈‍⬛'s menu opens it; its X, Esc or a click outside closes it.
-// Clicking a cat's box shuts it in (packed: it does not roam) or lets it out again. The button
-// beside the box takes the cat's next step (collection.ts): claim its collar, bring a friend, or
-// say goodbye (asked first: Yes says it, anything else doesn't); while it cannot be pressed yet, hovering it says why, in a tooltip. It reads the
+// Clicking a cat's box shuts it in (packed: it does not roam) or lets it out again. A box may have a
+// button beside it (press); while it cannot be pressed yet, hovering it says why, in a tooltip. What
+// can't be undone is asked first (ask), on a sign: Yes does it, anything else doesn't. It reads the
 // collection (catBoxes), shared by every window, so all windows show the same, and it keeps up
 // with meals eaten, boxes shut and steps taken in other windows, and with hunger growing by itself.
 import { catBoxes, FISH, HEARTS, type CatBox } from '../world/boxes';
 import type { Clock } from '../world/clock';
 import { BOXES, type Collection } from '../world/collection';
 import { closeAt } from './room-art';
-import { boxAt, columnsFor, lookKey, onButton, onGoodbyeYes, paintGoodbye, paintPanel, panelSize } from './box-art';
+import { boxAt, columnsFor, lookKey, onButton, onConfirmYes, paintConfirm, paintPanel, panelSize } from './box-art';
 import { centredPopup, MAX_WIDTH, paintCanvas, spritePoint } from './popup';
 import type { Tooltip } from './tooltip';
 
 const REREAD_MS = 1000; // how often it reads the collection again while open
 const MAX_COLS = 5;
+
+/** Something it asks first: about which cat, and what a Yes does. */
+interface Question {
+  id: string; // the cat's
+  text: string;
+  yes: () => void;
+}
 
 export class CatBoxes {
   readonly popup = centredPopup('pixel-cat-boxes');
@@ -24,7 +31,7 @@ export class CatBoxes {
   private drawn = '';
   private cols = 1;
   private mouse: { x: number; y: number; clientX: number; clientY: number } | null = null; // over the panel (x, y in sprite px)
-  private goodbye: string | null = null; // the id of the cat it is asking whether to say goodbye to
+  private question: Question | null = null; // what it is asking, if anything
 
   /** `px`: device pixels per sprite pixel; `dpr`: device pixels per CSS pixel (both from the Renderer). */
   constructor(
@@ -54,7 +61,7 @@ export class CatBoxes {
   /** Opens it, reading and drawing everything afresh. */
   show(): void {
     this.popup.show();
-    this.goodbye = null;
+    this.question = null;
     this.readAt = -Infinity;
     this.drawn = '';
   }
@@ -63,33 +70,41 @@ export class CatBoxes {
   private clickAt(x: number, y: number, width: number, height: number): void {
     const asking = this.asking();
     if (asking) {
-      // Its Yes says goodbye; a click anywhere else is a no.
-      if (onGoodbyeYes(x, y, asking.box.name, asking.i, this.cols, width, height)) this.collection.takeStep(asking.box.id);
-      this.goodbye = null;
+      // Its Yes does it; a click anywhere else is a no.
+      if (onConfirmYes(x, y, asking.question.text, asking.i, this.cols, width, height)) asking.question.yes();
+      this.question = null;
       return;
     }
     if (closeAt(x, y, width)) return this.popup.close();
     const i = boxAt(x, y, this.cols);
     const box = this.boxes[i];
     if (!box) return; // not a cat's box
-    if (!onButton(x, y, this.cols, i)) return this.collection.togglePacked(box.id);
-    if (box.button.kind === 'depart' && !box.button.why) this.goodbye = box.id; // asked first
-    else this.collection.takeStep(box.id);
+    if (!box.button || !onButton(x, y, this.cols, i)) return this.collection.togglePacked(box.id);
+    if (!box.button.why) this.press(box);
     this.updateTooltip();
   }
 
-  // The cat it is asking about, and where its box is; null if it is not asking (or the cat has
+  // The button beside `box` is pressed. No kind of button does anything yet (ButtonKind, boxes.ts).
+  private press(box: CatBox): void {}
+
+  // Asks `text` about `box`'s cat, on a sign over the panel, before doing `yes`.
+  private ask(box: CatBox, text: string, yes: () => void): void {
+    this.question = { id: box.id, text, yes };
+  }
+
+  // What it is asking, and where the cat's box is; null if it is not asking (or the cat has
   // gone meanwhile, from another window).
-  private asking(): { box: CatBox; i: number } | null {
-    const i = this.boxes.findIndex((b) => b.id === this.goodbye);
-    return i >= 0 ? { box: this.boxes[i], i } : null;
+  private asking(): { question: Question; i: number } | null {
+    const { question } = this;
+    const i = this.boxes.findIndex((b) => b.id === question?.id);
+    return question && i >= 0 ? { question, i } : null;
   }
 
   // The tooltip for the button under the mouse: why it cannot be pressed yet; none for anything else.
   private updateTooltip(): void {
     const m = this.popup.isOpen && !this.asking() ? this.mouse : null;
     const i = m ? boxAt(m.x, m.y, this.cols) : -1;
-    const why = m && this.boxes[i] && onButton(m.x, m.y, this.cols, i) ? this.boxes[i].button.why : null;
+    const why = m && this.boxes[i] && onButton(m.x, m.y, this.cols, i) ? this.boxes[i].button?.why : null;
     if (m && why) this.tooltip.show(why, m.clientX, m.clientY);
     else this.tooltip.hide();
   }
@@ -107,7 +122,7 @@ export class CatBoxes {
     const cols = Math.min(MAX_COLS, columnsFor(fit));
     this.cols = cols;
     const t = now / 1000;
-    const key = `${px}|${dpr}|${this.goodbye}|${lookKey(this.boxes, cols, t)}`;
+    const key = `${px}|${dpr}|${this.question?.id}|${this.question?.text}|${lookKey(this.boxes, cols, t)}`;
     if (key === this.drawn) return;
     this.drawn = key;
     this.paint(cols, t, px, dpr);
@@ -119,17 +134,15 @@ export class CatBoxes {
     const asking = this.asking();
     paintCanvas(this.canvas, width, height, { px, dpr }, (paint) => {
       paintPanel(paint, this.boxes, spare, cols, t, px);
-      if (asking) paintGoodbye(paint, asking.box.name, asking.i, cols, width, height);
+      if (asking) paintConfirm(paint, asking.question.text, asking.i, cols, width, height);
     });
-    const label = asking ? `Say goodbye to ${asking.box.name}? Yes, No` : this.boxes.map(describe).join('; ');
+    const label = asking ? `${asking.question.text} Yes, No` : this.boxes.map(describe).join('; ');
     this.canvas.setAttribute('aria-label', label);
   }
 }
 
 function describe(b: CatBox): string {
-  const step = { collar: 'claim its collar', friend: 'bring a friend', depart: 'say goodbye' }[b.button.kind];
   return (
-    `${b.name}${b.packed ? ' (packed)' : ''}: trust ${b.halfHearts / 2} of ${HEARTS} hearts, ${b.fish} of ${FISH} fish` +
-    `${b.collar ? ', wearing its collar' : ''}; next: ${step}${b.button.why ? ` (not yet: ${b.button.why})` : ''}`
+    `${b.name}${b.packed ? ' (packed)' : ''}: trust ${b.halfHearts / 2} of ${HEARTS} hearts, ${b.fish} of ${FISH} fish`
   );
 }

@@ -1,11 +1,11 @@
 // The cat boxes panel, drawn in sprite pixels (pixel-art.ts): an open cardboard box per cat, its
 // name on a sticker slapped on by hand, the cat peeking out over the lip (blinking now and then),
 // and under it its trust in hearts and how full it is in fish, and on the shelf beside it a
-// button for its next step; the boxes on shelves in a room (room-art.ts). And the sign that
-// asks before a cat goes for good.
-import { FISH, HEARTS, type BoxButton, type CatBox } from '../world/boxes';
+// button, if it has one; the boxes on shelves in a room (room-art.ts). And the sign that asks
+// before something is done for good.
+import { FISH, HEARTS, type BoxButton, type ButtonKind, type CatBox } from '../world/boxes';
 import { coatOf } from '../world/coats';
-import { PALETTE, PEEK_W, type Dot } from '../world/sprites';
+import { PALETTE, PEEK_W } from '../world/sprites';
 import { paintRows, type Paint } from './pixel-art';
 import type { Shine } from '../world/shine';
 import { paintShine, shimmerFrame } from './shine';
@@ -111,14 +111,6 @@ const CLOSED = CLOSED_ART.flatMap((r, y) => Array(y === CLOSED_PLAIN_ROW ? TALLE
 // lip; its paws (rows 10-12) hang over it.
 const PEEK_EYES = [4, 10]; // the columns its eyes start at, each 2 wide
 const PEEK_RIM = 10; // the peek row level with the top of the box's lip
-// Its collar, while it trusts you enough to wear one, over the lip between its paws (just under the chin it
-// would read as a mouth), its tag hanging over the edge: [x, y, C band | G tag | K outline].
-const PEEK_COLLAR: Dot[] = [
-  ...[5, 6, 7, 8, 9, 10].map((x): Dot => [x, 10, 'C']),
-  ...[5, 6, 9, 10].map((x): Dot => [x, 11, 'K']),
-  [7, 11, 'G'], [8, 11, 'G'],
-  [7, 12, 'K'], [8, 12, 'K'],
-];
 
 // Small enough for five of each under a box: a heart, and a fish with a forked tail.
 export const HEART = ['PP.PP', 'PPPPP', '.PPP.', '..P..'];
@@ -241,11 +233,10 @@ export const OPEN_BOX_W = BOX_W;
 export const OPEN_BOX_H = BOX_TOP + BOX_H;
 
 /**
- * Paints an open box with a cat in coat `coatId` peeking out over its lip, wearing `collar` (null:
- * none), eyes shut if `blink`, with its `shine` (shine.ts) at `t` s if it has one. (x, y) is the top
- * left of OPEN_BOX_W x OPEN_BOX_H: the cat's ears at the top, the box's flap tips BOX_TOP below.
+ * Paints an open box with a cat in coat `coatId` peeking out over its lip, eyes shut if `blink`,
+ * with its `shine` (shine.ts) at `t` s if it has one. (x, y) is the top left of OPEN_BOX_W x OPEN_BOX_H: the cat's ears at the top, the box's flap tips BOX_TOP below.
  */
-export function paintOpenBox(paint: Paint, coatId: string, collar: string | null, blink: boolean, x: number, y: number, shine?: Shine, t = 0): void {
+export function paintOpenBox(paint: Paint, coatId: string, blink: boolean, x: number, y: number, shine?: Shine, t = 0): void {
   const card = (ch: string) => CARD[ch];
   const bx = x;
   const by = y + BOX_TOP;
@@ -269,11 +260,6 @@ export function paintOpenBox(paint: Paint, coatId: string, collar: string | null
   // Its paws over the lip.
   paintRows(paint, peek.slice(PEEK_RIM), peekX, by + LIP_Y, (ch) => palette[ch]);
   if (shine) paintShine(paint, peek.slice(PEEK_RIM), peekX, by + LIP_Y, shine, t);
-  if (collar) {
-    for (const [cx, cy, ch] of PEEK_COLLAR) {
-      paint(peekX + cx, by + LIP_Y - PEEK_RIM + cy, 1, 1, ch === 'C' ? collar : palette[ch]);
-    }
-  }
 }
 
 // The slot cut in a box's front (`bx`, `by`: the box's left and flap tips), one long cut under the lip.
@@ -298,11 +284,11 @@ function paintCell(paint: Paint, box: CatBox | null, x: number, y: number, t: nu
     // in the dark (and gone when it blinks).
     if (!blinking(box.name, t)) for (const ex of PEEK_EYES) paint(peekX + ex, by + SLOT_Y, 2, 2, PANEL.eyes);
   } else {
-    paintOpenBox(paint, box.coat, box.collar, blinking(box.name, t), bx, y, box.shine, t);
+    paintOpenBox(paint, box.coat, blinking(box.name, t), bx, y, box.shine, t);
   }
 
   paintSticker(paint, box.name, bx + FRONT_L, bx + FRONT_R, by + STICKER_TOP, by + STICKER_BOTTOM, fine);
-  paintButton(paint, box.button, x + BUTTON_X, by + BOX_H - BUTTON);
+  if (box.button) paintButton(paint, box.button, x + BUTTON_X, by + BOX_H - BUTTON);
 
   // Under the shelf, on a dark strip a little wider than the box: its trust in hearts (full ones,
   // maybe a half, then empty) over its food in fish (one for each fifth of a meal left, then empty).
@@ -343,45 +329,8 @@ function paintSticker(paint: Paint, catName: string, x1: number, x2: number, y1:
 
 // ---- the buttons beside the boxes ----
 
-// The button's icons, 9x9: the next step for its cat. A collar (C) with its tag (G); a cat's face
-// with a green plus (E): it brings a friend; a suitcase (T, U its shade, G its clasp): it may go.
-// prettier-ignore
-const BUTTON_ART: Record<BoxButton['kind'], string[]> = {
-  collar: [
-    '.........',
-    '..CCCCC..',
-    '.CC...CC.',
-    'CC.....CC',
-    'C.......C',
-    'CC.....CC',
-    '.CCCGCCC.',
-    '...GGG...',
-    '....G....',
-  ],
-  friend: [
-    '.......E.',
-    '......EEE',
-    'K.....KE.',
-    'KOKKKOK..',
-    'KOOOOOK..',
-    'KOKOKOK..',
-    'KOOPOOK..',
-    '.KKKKK...',
-    '.........',
-  ],
-  depart: [
-    '...KKK...',
-    '...K.K...',
-    '.KKKKKKK.',
-    '.KTTTTTK.',
-    '.KUUUUUK.',
-    '.KTTGTTK.',
-    '.KTTTTTK.',
-    '.KKKKKKK.',
-    '.........',
-  ],
-};
-const BUTTON_COLORS: Record<string, string> = { ...PALETTE, C: '#3b6fd6', E: '#5cc46a', T: '#b07a44', U: '#7a4e28' };
+// The buttons' icons, 9x9, in PALETTE's colours: one for each kind.
+const BUTTON_ART: Record<ButtonKind, string[]> = {};
 const BUTTON_FRAME = '#16111c';
 const BUTTON_INSIDE = { on: '#2b2235', off: '#1e1a24' };
 const BUTTON_OFF = { ink: '#111111', art: '#4a4250' }; // a disabled icon: its outline, the rest
@@ -391,14 +340,14 @@ function paintButton(paint: Paint, button: BoxButton, x: number, y: number): voi
   paint(x, y, BUTTON, BUTTON, BUTTON_FRAME);
   paint(x + 1, y + 1, BUTTON - 2, BUTTON - 2, button.why ? BUTTON_INSIDE.off : BUTTON_INSIDE.on);
   const off = (ch: string) => (ch === 'K' ? BUTTON_OFF.ink : BUTTON_OFF.art);
-  paintRows(paint, BUTTON_ART[button.kind], x + 1, y + 1, (ch) => (button.why ? off(ch) : BUTTON_COLORS[ch]));
+  paintRows(paint, BUTTON_ART[button.kind], x + 1, y + 1, (ch) => (button.why ? off(ch) : PALETTE[ch]));
 }
 
-// ---- saying goodbye ----
+// ---- asking first ----
 
-// Before a cat goes for good, the panel dims and a sign over it asks: "Say goodbye to Jexit?",
-// with a Yes and a No. It hangs level with the cat's box (which is in view: it was just clicked).
-const GOODBYE = {
+// Before something is done for good, the panel dims and a sign over it asks, with a Yes and a No.
+// It hangs level with the box it is about (which is in view: it was just clicked).
+const CONFIRM = {
   dim: 'rgba(0, 0, 0, 0.55)', // over the panel behind the sign
   edge: '#000000',
   sign: '#1f1f1f',
@@ -406,44 +355,45 @@ const GOODBYE = {
   yes: '#8e3a2e',
   no: '#3a4a5a',
 };
-const GOODBYE_H = 44;
+const CONFIRM_H = 44;
+const MAX_QUESTION = 40; // characters of the question
 const ANSWER_H = 13; // a Yes or No sign's height
 const ANSWER_GAP = 16; // between them
 
-// Where the goodbye sign for box `i` (of `box.name`) goes, on a panel `width` x `height` in `cols`
+// Where the sign asking `question` about box `i` goes, on a panel `width` x `height` in `cols`
 // columns, and its Yes and No.
-function goodbyeLayout(name: string, i: number, cols: number, width: number, height: number) {
-  const question = `SAY GOODBYE TO ${fontText(FONT_5X7, name, MAX_NAME)}?`;
-  const w = textWidth(FONT_5X7, question) + 16;
+function confirmLayout(question: string, i: number, cols: number, width: number, height: number) {
+  const text = fontText(FONT_5X7, question, MAX_QUESTION);
+  const w = textWidth(FONT_5X7, text) + 16;
   const boxMiddle = TOP + Math.floor(i / cols) * (CELL_H + GAP_Y) + BOX_TOP + Math.floor(BOX_H / 2);
   const x = Math.max(0, Math.floor((width - w) / 2));
-  const y = Math.max(0, Math.min(height - GOODBYE_H, boxMiddle - Math.floor(GOODBYE_H / 2)));
+  const y = Math.max(0, Math.min(height - CONFIRM_H, boxMiddle - Math.floor(CONFIRM_H / 2)));
   const answerW = (label: string) => textWidth(FONT_5X7, label) + 10;
   const ax = x + Math.floor((w - (answerW('YES') + ANSWER_GAP + answerW('NO'))) / 2);
   const ay = y + 24;
   return {
-    question, x, y, w,
+    text, x, y, w,
     yes: { label: 'YES', x: ax, y: ay, w: answerW('YES') },
     no: { label: 'NO', x: ax + answerW('YES') + ANSWER_GAP, y: ay, w: answerW('NO') },
   };
 }
 
-/** Dims the panel (`width` x `height`, `cols` columns) and asks whether to say goodbye to box `i`'s cat, `name`. */
-export function paintGoodbye(paint: Paint, name: string, i: number, cols: number, width: number, height: number): void {
-  const g = goodbyeLayout(name, i, cols, width, height);
-  paint(0, 0, width, height, GOODBYE.dim);
-  paint(g.x, g.y, g.w, GOODBYE_H, GOODBYE.edge);
-  paint(g.x + 1, g.y + 1, g.w - 2, GOODBYE_H - 2, GOODBYE.sign);
-  eachTextPixel(FONT_5X7, g.question, g.x + 8, g.y + 8, (px, py) => paint(px, py, 1, 1, GOODBYE.text));
-  for (const [a, color] of [[g.yes, GOODBYE.yes], [g.no, GOODBYE.no]] as const) {
-    paint(a.x, a.y, a.w, ANSWER_H, GOODBYE.edge);
+/** Dims the panel (`width` x `height`, `cols` columns) and asks `question` about box `i`. */
+export function paintConfirm(paint: Paint, question: string, i: number, cols: number, width: number, height: number): void {
+  const c = confirmLayout(question, i, cols, width, height);
+  paint(0, 0, width, height, CONFIRM.dim);
+  paint(c.x, c.y, c.w, CONFIRM_H, CONFIRM.edge);
+  paint(c.x + 1, c.y + 1, c.w - 2, CONFIRM_H - 2, CONFIRM.sign);
+  eachTextPixel(FONT_5X7, c.text, c.x + 8, c.y + 8, (px, py) => paint(px, py, 1, 1, CONFIRM.text));
+  for (const [a, color] of [[c.yes, CONFIRM.yes], [c.no, CONFIRM.no]] as const) {
+    paint(a.x, a.y, a.w, ANSWER_H, CONFIRM.edge);
     paint(a.x + 1, a.y + 1, a.w - 2, ANSWER_H - 2, color);
-    eachTextPixel(FONT_5X7, a.label, a.x + 5, a.y + 3, (px, py) => paint(px, py, 1, 1, GOODBYE.text));
+    eachTextPixel(FONT_5X7, a.label, a.x + 5, a.y + 3, (px, py) => paint(px, py, 1, 1, CONFIRM.text));
   }
 }
 
-/** Whether (x, y) is on the Yes of the goodbye sign that paintGoodbye paints with the same arguments. */
-export function onGoodbyeYes(x: number, y: number, name: string, i: number, cols: number, width: number, height: number): boolean {
-  const { yes } = goodbyeLayout(name, i, cols, width, height);
+/** Whether (x, y) is on the Yes of the sign that paintConfirm paints with the same arguments. */
+export function onConfirmYes(x: number, y: number, question: string, i: number, cols: number, width: number, height: number): boolean {
+  const { yes } = confirmLayout(question, i, cols, width, height);
   return x >= yes.x && x < yes.x + yes.w && y >= yes.y && y < yes.y + ANSWER_H;
 }

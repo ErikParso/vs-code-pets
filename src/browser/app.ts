@@ -36,9 +36,9 @@ export function startPixelCat(): void {
   if (window.__pixelCatRunning) return;
   window.__pixelCatRunning = true;
 
-  // Your cats: at first Jexit, Erik and Boris, then whoever they bring (see collection.ts). Which
+  // Your cats: at first Jexit, Erik and Boris (see collection.ts). Which
   // window each is in is settled by Web Locks (roaming.ts).
-  const collection = new Collection(localCatStore, new Random(), systemClock);
+  const collection = new Collection(localCatStore);
   const stays = (id: string) => collection.cats().some((c) => c.id === id);
 
   const world = new World({ random: new Random(), clock: systemClock, careStore: collection.care });
@@ -98,7 +98,7 @@ export function startPixelCat(): void {
     renderer = new Renderer(SCALE);
     carePanel = new CarePanel((id, shine) => collection.setShine(id, shine));
     // The cat boxes: every cat in its box, wherever it is roaming. Clicking a box shuts its cat
-    // in (or lets it out); the button beside it takes the cat's next step.
+    // in (or lets it out).
     catBoxes = new CatBoxes(collection, systemClock, () => renderer, new Tooltip());
     // The collection: a card for every coat, found or still to find.
     cards = new CollectionPanel(localSeenStore, () => collection.cats(), () => renderer, new Tooltip());

@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.119 - 0.1.177
+## 0.1.119 - 0.1.181
+
+- Collars, bringing a friend and saying goodbye are gone, to make room for a new way to get cats.
+  The cats you have stay, with their trust.
 
 - Pick a cat up, whatever it is doing (walking, climbing, mid-jump), even over a webview: press
   on it and it hangs from the mouse by its scruff, seen from the side, long and limp, legs and tail hanging; let
@@ -21,19 +24,18 @@
     Blue, Blue Tabby, Chocolate and Lilac. A cat you have in one now wears Red Tabby and White.
     "White" is now called "Snow White".
 - The collection of coats is 6 cards wide (was 5).
-- A friend's coat is rolled from all coats, each weighted by its rarity (common 6, uncommon 4,
+- A new cat's coat is rolled from all coats, each weighted by its rarity (common 6, uncommon 4,
   rare 3, epic 2, legendary 1), so a rarer coat is always less likely than a commoner one.
-- Shiny cats: a new friend may come silver (10%) or rainbow (5%), with a glint that sweeps slowly
+- Shiny cats: a new cat may come silver (10%) or rainbow (5%), with a glint that sweeps slowly
   over its fur, faster as it moves. It shines roaming, in its box and on its coat's card, frame and
   all, and the card keeps the rarest shine you ever had in that coat. The collection of coats found
   is kept in a new shape, so it starts again from the cats you have.
 - Planned coats can be sponsored: their card in the collection links to a donation page, and a
   sponsored coat's card shows a heart.
 - Cats come to trust you faster: a fish on time and a play each add 0.05 (was 0.03 and 0.02); a
-  late fish still takes 0.05. Fed and played with daily, a cat brings its friend in about 2 weeks.
+  late fish still takes 0.05.
 - Debug mode: a coat sheet, opened from a new button in the 🐈‍⬛ menu, shows every coat, grouped
-  by rarity, in each of its animations, playing, and in its box; click it to put the collars on
-  or take them off.
+  by rarity, in each of its animations, playing, and in its box.
 - Under the hood: cat art is a tree of sprite classes (`src/world/sprites/`: `Basic`, and
   `BasicStriped`, `BasicSpotted` and `BasicPatched` laying their markings over it). A coat names
   its sprite and a colour for each of its slots, checked by TypeScript. Coat snapshot tests

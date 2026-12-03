@@ -6,7 +6,7 @@ import type { CatRecord, CatStore } from '../world/collection';
 import type { SeenCoat, SeenStore } from '../world/seen';
 import { isShine } from '../world/shine';
 
-const CATS_KEY = 'pixelCat.cats'; // [{id, name, coat, energy, step, shine?, care: {fedAt, trust, playedAt, packed}}]
+const CATS_KEY = 'pixelCat.cats'; // [{id, name, coat, energy, shine?, care: {fedAt, trust, playedAt, packed}}]
 const SEEN_KEY = 'pixelCat.seen'; // [{coatId, shine?: 'silver' | 'rainbow'}, ...]
 
 /** The part of the Web Storage API the stores need. */

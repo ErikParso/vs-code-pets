@@ -1,21 +1,23 @@
 // What the cat boxes panel shows of each cat: its name and coat, its trust in hearts, how full
-// it is in fish, whether it is packed in its box, and the button beside the box for its next
-// step (collection.ts). Read from the collection, which every VS Code window shares, so every cat
+// it is in fish, whether it is packed in its box, and the button beside the box, if it has one.
+// Read from the collection, which every VS Code window shares, so every cat
 // shows the same wherever it is roaming.
-import type { Step } from './cat';
 import type { Clock } from './clock';
 import { STARVE_AFTER } from './config';
 import { Care, halfHearts } from './care';
-import { collarOf, whyNot, type CatRecord } from './collection';
+import type { CatRecord } from './collection';
 import { clamp } from './math';
 import type { Shine } from './shine';
 
 export { HEARTS } from './care';
 export const FISH = 5; // a full meal is all five
 
-/** The button beside a cat's box: its step, and why it cannot take it yet (null: it can). */
+/** What a button beside a cat's box can do. Nothing yet: a kind added here needs its icon (BUTTON_ART, box-art.ts). */
+export type ButtonKind = never;
+
+/** The button beside a cat's box: what it does, and why it cannot be pressed yet (null: it can). */
 export interface BoxButton {
-  kind: Step;
+  kind: ButtonKind;
   why: string | null;
 }
 
@@ -26,9 +28,8 @@ export interface CatBox {
   halfHearts: number; // 0..2*HEARTS
   fish: number; // 0..FISH; 0 only when starving
   packed: boolean; // shut in its box: it does not roam (its hunger and trust go on as ever)
-  collar: string | null; // its collar's colour, once it has claimed it
   shine?: Shine; // missing: none (shine.ts)
-  button: BoxButton;
+  button?: BoxButton; // missing: none
 }
 
 /** One box per cat in `cats` (the collection's records, each with its care), in that order. */
@@ -44,9 +45,7 @@ export function catBoxes(cats: readonly CatRecord[], clock: Clock): CatBox[] {
       // Any food left shows a fish; the last one goes when it starts starving.
       fish: clamp(Math.ceil(full * FISH - 1e-9), 0, FISH),
       packed: !!cat.care?.packed,
-      collar: collarOf(cat),
       shine: cat.shine,
-      button: { kind: cat.step, why: whyNot(cat, care.trust, cats.length) },
     };
   });
 }

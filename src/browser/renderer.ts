@@ -4,11 +4,10 @@
 import type { Cat } from '../world/cat';
 import { BITES, CHEW, FADE_TIME, GRAVITY, HOP_TIME, SNIFF, WALK_SPEED, WIND_UP } from '../world/config';
 import { coatOf } from '../world/coats';
-import { collarOf } from '../world/collection';
 import { clamp } from '../world/math';
 import { PALETTE, PROPS, type CatFrame, type Prop } from '../world/sprites';
 import { EMOTION_TIME, World } from '../world/world';
-import { paintCatFrame, paintCollar } from './cat-art';
+import { paintCatFrame } from './cat-art';
 import { paintRows, type Paint } from './pixel-art';
 import type { Shine } from '../world/shine';
 import { paintShine } from './shine';
@@ -29,7 +28,6 @@ export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private sprites: Record<string, Partial<Record<CatFrame, HTMLCanvasElement>>> = {}; // sprites[coat][frame], built as needed
-  private collars: Record<string, Partial<Record<CatFrame, HTMLCanvasElement>>> = {}; // collars[coat|colour][frame], built as needed
   private props: Partial<Record<Prop, HTMLCanvasElement>> = {}; // fish and yarn, built as needed
   private built = false; // sized for this pixel ratio yet
   dpr = 1; // device pixels per CSS pixel
@@ -88,7 +86,6 @@ export class Renderer {
   // The sprites are built as they are needed, at this pixel size; a new size starts them afresh.
   private buildSprites(): void {
     this.sprites = {};
-    this.collars = {};
     this.props = {};
     this.built = true;
   }
@@ -99,15 +96,6 @@ export class Renderer {
     const rows = coatOf(coatId).look.sprite.frame(frame);
     // Most frames are 24x16; climbing ones are 16x24.
     return (set[frame] ??= this.spriteCanvas(rows[0].length, rows.length, (paint) => paintCatFrame(paint, coatId, frame, 0, 0)));
-  }
-
-  /** Coat `coatId`'s collar in `frame`, in `colour`, the size of the frame so it goes on the same way; null if it shows none. */
-  private collarFor(coatId: string, colour: string, frame: CatFrame): HTMLCanvasElement | null {
-    const sprite = coatOf(coatId).look.sprite;
-    if (!sprite.collar(frame).length) return null;
-    const set = (this.collars[`${coatId}|${colour}`] ??= {});
-    const rows = sprite.frame(frame);
-    return (set[frame] ??= this.spriteCanvas(rows[0].length, rows.length, (paint) => paintCollar(paint, coatId, colour, frame, 0, 0)));
   }
 
   /** A fish or a ball of yarn. */
@@ -267,8 +255,6 @@ export class Renderer {
     const { ctx, dpr } = this;
     const frame = this.frameName(cat);
     const img = this.spriteFor(cat.coat, frame);
-    const colour = collarOf(cat.def);
-    const collar = colour ? this.collarFor(cat.coat, colour, frame) : null;
     const w = img.width;
     const h = img.height;
     // In the middle of its box (World.boxOf). On a wall: seen from behind, never flipped.
@@ -282,7 +268,6 @@ export class Renderer {
     ctx.drawImage(img, -w / 2, -h / 2);
     const shine = cat.def.shine;
     if (shine) this.drawShine(cat, frame, shine, cx, cy, !hold && cat.dir < 0);
-    if (collar) ctx.drawImage(collar, -w / 2, -h / 2);
     ctx.restore();
   }
 

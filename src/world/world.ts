@@ -188,7 +188,7 @@ export class World {
   /**
    * Keeps up with the collection, now `cats`, and with the boxes, from any window. A cat no longer
    * in it is gone at once, without a word: it has left for good. Every other cat gets its latest
-   * def (a collar claimed, say); a cat packed in its box goes in at once, one let out walks in
+   * def (its shine, say); a cat packed in its box goes in at once, one let out walks in
    * again. A packed cat stays this window's (it is not done), so no other window gets it.
    */
   sync(cats: readonly CatDef[]): void {

@@ -3,9 +3,8 @@
 // compares every pixel's colour with the snapshot recorded in test/art/snapshots/. Colours are
 // compared, not the art's letters, so the art can be reorganised freely as long as every cat
 // still looks the same. For each coat it draws:
-// - every cat frame as the renderer builds it, without its collar and with the coat's collar on;
-// - its cat peeking out of an open box in the cat boxes panel, eyes open and blinking, with and
-//   without a collar;
+// - every cat frame as the renderer builds it;
+// - its cat peeking out of an open box in the cat boxes panel, eyes open and blinking;
 // - its card in the collection, found and not yet found.
 // Fish and yarn do not depend on the coat; they are checked once, in _props.json.
 //
@@ -87,18 +86,13 @@ function imageOf(canvas) {
   return canvas.image ?? blank(canvas.width, canvas.height);
 }
 
-/** `top` over `bottom`, as the renderer draws a collar over its cat. */
-function over(bottom, top) {
-  return bottom.map((row, y) => row.map((c, x) => top[y][x] ?? c));
-}
-
 function rendererOf(art) {
   globalThis.document = { createElement: fakeCanvas, body: { appendChild() {} } };
   return new art.Renderer(1); // one device pixel per sprite pixel
 }
 
 /** The box panel with just `coat`'s cat, open-eyed and blinking. */
-function boxImages(art, coat, collar) {
+function boxImages(art, coat) {
   const box = {
     id: 'snapshot',
     name: 'Snapshot',
@@ -106,8 +100,6 @@ function boxImages(art, coat, collar) {
     halfHearts: 4,
     fish: 3,
     packed: false,
-    collar,
-    button: { kind: 'friend', why: null },
   };
   const keys = new Map(); // look key -> the first t it is seen at
   for (let i = 0; i * BLINK_STEP < BLINK_SPAN; i++) {
@@ -137,17 +129,11 @@ function collectionImage(art, coat, found) {
 function coatImages(art, renderer, coat) {
   const images = {};
   for (const frame of art.CAT_FRAMES) {
-    const cat = imageOf(renderer.spriteFor(coat.id, frame));
-    images[`frame ${frame}`] = cat;
-    const collar = renderer.collarFor(coat.id, coat.collar, frame);
-    if (collar) images[`frame ${frame} + collar`] = over(cat, imageOf(collar));
+    images[`frame ${frame}`] = imageOf(renderer.spriteFor(coat.id, frame));
   }
-  for (const collar of [null, coat.collar]) {
-    const { open, blink } = boxImages(art, coat, collar);
-    const suffix = collar ? ' + collar' : '';
-    images[`box open${suffix}`] = open;
-    images[`box blink${suffix}`] = blink;
-  }
+  const { open, blink } = boxImages(art, coat);
+  images['box open'] = open;
+  images['box blink'] = blink;
   images['collection found'] = collectionImage(art, coat, true);
   images['collection unseen'] = collectionImage(art, coat, false);
   return images;

@@ -1,6 +1,6 @@
 // Basic, the root of the sprite tree: a short-haired cat in one fur, no markings (see
 // cat-sprite.ts). Hand drawn, facing right; most frames 24x16, climbing ones 16x24.
-import { CatSprite, patch, type CatFrame, type Dot } from '../cat-sprite';
+import { CatSprite, patch, type CatFrame } from '../cat-sprite';
 
 // Standing body, shared by every on-four-legs frame (rows 0-12).
 const body = [
@@ -253,43 +253,6 @@ const FRAMES: Record<CatFrame, string[]> = {
   held,
 };
 
-// Collars, drawn over a frame while the cat trusts you enough to wear one: [x, y, C the band in the cat's own
-// colour | G its tag], in the frame's pixels. Round the neck where the head meets the body;
-// sitting it slants down to the throat, curled up asleep only the bit under the chin shows,
-// eating it hugs the back of the lowered head, and from behind (climbing) there is no tag.
-const collarStand: Dot[] = [[15, 7, 'C'], [16, 7, 'C'], [17, 7, 'C'], [17, 8, 'G']];
-const collarSit: Dot[] = [[14, 7, 'C'], [15, 7, 'C'], [16, 8, 'C'], [17, 8, 'C'], [18, 8, 'C'], [18, 9, 'G']];
-const collarSleep: Dot[] = [[16, 12, 'C'], [17, 13, 'C'], [18, 13, 'C'], [19, 13, 'C'], [20, 13, 'C'], [18, 14, 'G']];
-const collarClimb: Dot[] = [[6, 8, 'C'], [7, 8, 'C'], [8, 8, 'C'], [9, 8, 'C']];
-const collarEat: Dot[] = [[16, 10, 'C'], [16, 11, 'C'], [16, 12, 'C'], [16, 13, 'G']];
-const collarHeld: Dot[] = [[5, 8, 'C'], [6, 8, 'C'], [7, 8, 'C'], [8, 8, 'C'], [9, 8, 'C'], [10, 8, 'C'], [10, 9, 'G']];
-const lower = (dots: Dot[]): Dot[] => dots.map(([x, y, c]) => [x, y + 1, c]);
-
-const COLLARS: Record<CatFrame, Dot[]> = {
-  walkA: collarStand,
-  walkB: collarStand,
-  walkD: collarStand,
-  leap: collarStand,
-  crouch: lower(collarStand),
-  sit: collarSit,
-  sitBlink: collarSit,
-  sitTail: collarSit,
-  playUp: collarSit,
-  playSwipe: collarSit,
-  sleep1: collarSleep,
-  sleep2: collarSleep,
-  climbReach: collarClimb,
-  climbPush: collarClimb,
-  climbTail: collarClimb,
-  climbPull: collarClimb,
-  eatDown: collarEat,
-  eatChew: collarEat,
-  eatTail: collarEat,
-  eatTug: collarEat.map(([x, y, c]) => [x, y - 1, c]), // its head a pixel up
-  held: collarHeld,
-};
-
-
 // Peeking over a box's lip (box-art.ts), 16x13: ears, face, chin, and its front paws hooked over
 // the edge. Blinking, its eyes are fur.
 const PEEK = [
@@ -321,9 +284,5 @@ export class Basic extends CatSprite {
 
   peek(blink: boolean): readonly string[] {
     return blink ? PEEK_BLINK : PEEK;
-  }
-
-  collar(frame: CatFrame): readonly Dot[] {
-    return COLLARS[frame];
   }
 }

@@ -4,7 +4,7 @@
 import { COATS, type Coat, type Rarity } from '../world/coats';
 import type { CatFrame } from '../world/sprites';
 import { OPEN_BOX_H, OPEN_BOX_W, paintOpenBox } from './box-art';
-import { paintCatFrame, paintCollar } from './cat-art';
+import { paintCatFrame } from './cat-art';
 import { text, wrap } from './collection-art';
 import type { Paint } from './pixel-art';
 import { FONT_5X7, fontText } from './pixel-font';
@@ -58,8 +58,8 @@ export function sheetSize(): { width: number; height: number } {
   return { width: NAME_W + ANIMATIONS.length * (CELL + GAP) + OPEN_BOX_W + GAP, height: GAP + GROUPS.length * HEADING_H + COATS.length * (ROW_H + GAP) };
 }
 
-/** Paints the sheet at `t` (s), with or without the coats' collars. `px`: device pixels per sprite pixel. */
-export function paintSheet(paint: Paint, collars: boolean, px: number, t: number): void {
+/** Paints the sheet at `t` (s). `px`: device pixels per sprite pixel. */
+export function paintSheet(paint: Paint, px: number, t: number): void {
   const fine = Math.max(1, Math.floor(px / 2)) / px; // half a sprite pixel, in whole device pixels
   const { width, height } = sheetSize();
   const { frames, blink } = sheetFrames(t);
@@ -76,10 +76,9 @@ export function paintSheet(paint: Paint, collars: boolean, px: number, t: number
         const fx = x + Math.floor((CELL - rows[0].length) / 2);
         const fy = y + ROW_H - rows.length;
         paintCatFrame(paint, coat.id, frame, fx, fy);
-        if (collars) paintCollar(paint, coat.id, coat.collar, frame, fx, fy);
         x += CELL + GAP;
       }
-      paintOpenBox(paint, coat.id, collars ? coat.collar : null, blink, x, y + ROW_H - OPEN_BOX_H);
+      paintOpenBox(paint, coat.id, blink, x, y + ROW_H - OPEN_BOX_H);
       y += ROW_H + GAP;
     }
   }

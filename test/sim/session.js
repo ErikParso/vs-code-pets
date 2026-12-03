@@ -34,10 +34,9 @@ function createSession({ api, layout, seed, startMs, storage }) {
   const errors = [];
   let now = startMs;
   const clock = { now: () => now };
-  // Your cats, as in VS Code: a collection kept in localStorage, which starts as FIRST_CATS. (Its own
-  // random draws, for friends, never happen here: nobody presses the boxes' buttons.)
+  // Your cats, as in VS Code: a collection kept in localStorage, which starts as FIRST_CATS.
   const store = api.storageCatStore(() => ({ getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)) }));
-  const collection = new api.Collection(store, new api.Random(seededRandom(seed)), clock);
+  const collection = new api.Collection(store);
   const world = new api.World({ random: new api.Random(seededRandom(seed)), clock, careStore: collection.care });
   const guard = (fn) => {
     try {
